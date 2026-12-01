@@ -71,7 +71,16 @@ S_LAND, NOT this managed-land quantity, so do not benchmark net Land against it.
    Emissions|CO2|Land|Land-use Change|Soil|++|Emissions \tab Mt CO2/yr \tab CO2 emissions from soil carbon loss \cr
    Emissions|CO2|Land|Land-use Change|Soil|++|Withdrawals \tab Mt CO2/yr \tab CO2 removals from soil carbon accumulation \cr
    Emissions|CO2|Land|Land-use Change|Soil|+|Land Conversion \tab Mt CO2/yr \tab Net soil CO2 flux from land-use conversion \cr
+   Emissions|CO2|Land|Land-use Change|Soil|Land Conversion|Withdrawals|+|CO2-price AR \tab Mt CO2/yr \tab Soil CO2 removals on CO2-price re/afforestation land (forestry soil flux split by area) \cr
+   Emissions|CO2|Land|Land-use Change|Soil|Land Conversion|Withdrawals|CO2-price AR|+|Natural Forest \tab Mt CO2/yr \tab Soil CO2 removals on CO2-price re/afforestation land with natural vegetation \cr
+   Emissions|CO2|Land|Land-use Change|Soil|Land Conversion|Withdrawals|CO2-price AR|+|Plantation \tab Mt CO2/yr \tab Soil CO2 removals on CO2-price re/afforestation land with plantations \cr
+   Emissions|CO2|Land|Land-use Change|Soil|Land Conversion|Withdrawals|+|NPI_NDC AR \tab Mt CO2/yr \tab Soil CO2 removals on NPI/NDC re/afforestation land (forestry soil flux split by area) \cr
+   Emissions|CO2|Land|Land-use Change|Soil|Land Conversion|Withdrawals|+|Other \tab Mt CO2/yr \tab Soil CO2 removals from land-use conversion on all other land \cr
    Emissions|CO2|Land|Land-use Change|Soil|+|Cropland management \tab Mt CO2/yr \tab Net soil CO2 flux from cropland management changes \cr
+   Emissions|CO2|Land|Land-use Change|Soil|Cropland management|++|Treecover \tab Mt CO2/yr \tab Net soil CO2 flux from changes in cropland tree cover \cr
+   Emissions|CO2|Land|Land-use Change|Soil|Cropland management|Treecover|+|Emissions \tab Mt CO2/yr \tab Soil CO2 emissions from less cropland tree cover \cr
+   Emissions|CO2|Land|Land-use Change|Soil|Cropland management|Treecover|+|Withdrawals \tab Mt CO2/yr \tab Soil CO2 removals from more cropland tree cover \cr
+   Emissions|CO2|Land|Land-use Change|Soil|Cropland management|++|Other than treecover \tab Mt CO2/yr \tab Net soil CO2 flux from cropland management changes other than tree cover \cr
    Emissions|CO2|Land|Land-use Change|Soil|+|Soil Carbon Management \tab Mt CO2/yr \tab Net soil CO2 flux from explicit soil carbon management \cr
    Emissions|CO2|Land|Land-use Change|+|Wood Harvest \tab Mt CO2/yr \tab CO2 emissions from wood harvest \cr
    Emissions|CO2|Land|Land-use Change|Wood Harvest|+|Timber Plantations \tab Mt CO2/yr \tab CO2 emissions from harvest in timber plantations \cr

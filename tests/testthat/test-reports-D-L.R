@@ -73,20 +73,46 @@ test_that("reportEmissions children add up to the common-definitions identity", 
     }
     grossEmissions <- .sum(c("+|Deforestation", "Forest degradation|+|Primary forests", "+|Other land conversion",
                              "Peatland|+|Positive", "Soil|Land Conversion|+|Emissions",
+                             "Soil|Cropland management|Treecover|+|Emissions",
                              "Soil|Soil Carbon Management|+|Emissions", "+|Legacy clearing"))
     carbonRemoval <- .sum(c("Regrowth|+|CO2-price AR", "Regrowth|+|NPI_NDC AR", "Regrowth|+|Cropland Tree Cover",
+                            "Soil|Land Conversion|Withdrawals|+|CO2-price AR",
+                            "Soil|Land Conversion|Withdrawals|+|NPI_NDC AR",
+                            "Soil|Cropland management|Treecover|+|Withdrawals",
                             "Soil|Soil Carbon Management|+|Withdrawals", "Peatland|+|Negative",
                             "Timber|Storage in HWP|+|Buildings"))
     netCarbonCycling <- .sum(c("+|Wood Harvest", "Timber|+|Release from HWP",
                                "Timber|Storage in HWP|+|Industrial Roundwood", "Regrowth|+|Secondary Forest",
                                "Regrowth|+|Timber Plantations", "Regrowth|+|Other Planted Forest",
                                "Forest degradation|+|Secondary forests", "Regrowth|+|Other Land",
-                               "Soil|+|Cropland management", "Soil|Land Conversion|+|Withdrawals", "+|Residual"))
+                               "Soil|Cropland management|++|Other than treecover",
+                               "Soil|Land Conversion|Withdrawals|+|Other", "+|Residual"))
     net <- x[, , "Emissions|CO2|Land|+|Land-use Change (Mt CO2/yr)"]
     expect_lt(max(abs(grossEmissions + carbonRemoval + netCarbonCycling - net), na.rm = TRUE), 1e-6)
     expect_gte(min(grossEmissions, na.rm = TRUE), -1e-6)
     expect_lte(max(carbonRemoval, na.rm = TRUE), 1e-6)
+
+    .expectParts <- function(parent, children) {
+      expect_lt(max(abs(.sum(children) - .sum(parent)), na.rm = TRUE), 1e-6, label = parent)
+    }
+    .expectParts("Soil|Land Conversion|+|Withdrawals",
+                 paste0("Soil|Land Conversion|Withdrawals|+|", c("CO2-price AR", "NPI_NDC AR", "Other")))
+    .expectParts("Soil|Land Conversion|Withdrawals|+|CO2-price AR",
+                 paste0("Soil|Land Conversion|Withdrawals|CO2-price AR|+|", c("Natural Forest", "Plantation")))
+    .expectParts("Soil|+|Cropland management",
+                 paste0("Soil|Cropland management|++|", c("Treecover", "Other than treecover")))
+    .expectParts("Soil|Cropland management|++|Treecover",
+                 paste0("Soil|Cropland management|Treecover|+|", c("Emissions", "Withdrawals")))
   }
+
+  # independent value: soil on NPI/NDC AR land is the negative part of the regional soil flux on that land
+  co2 <- emisCO2(fullDataGdxPath("magpie-default"), level = "reg", unit = "gas", sum_land = FALSE, sum_cpool = FALSE)
+  ndcSoil <- dimSums(co2[, , "lu_som_luc"][, , "forestry_ndc"], dim = 3)
+  ndcSoil[ndcSoil > 0] <- 0
+  reported <- x[getItems(ndcSoil, dim = 1), getYears(ndcSoil),
+                "Emissions|CO2|Land|Land-use Change|Soil|Land Conversion|Withdrawals|+|NPI_NDC AR (Mt CO2/yr)"]
+  expect_lt(max(abs(reported - ndcSoil), na.rm = TRUE), 1e-6)
+  expect_gt(max(abs(ndcSoil), na.rm = TRUE), 0.1)
 })
 
 
