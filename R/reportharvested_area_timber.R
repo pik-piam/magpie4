@@ -38,8 +38,13 @@ reportharvested_area_timber <- function(gdx, level = "regglo") {
                                       getNames(harvestedArea))
     getNames(harvestedArea) <- paste0(getNames(harvestedArea), " (Mha per yr)")
     # standing area thinned in the time step (gdx files with thinning); not annualized
-    thinSecd <- readGDX(gdx, "ov35_thin_secdforest", select = list(type = "level"), react = "silent")
-    thinOpl <- readGDX(gdx, "ov32_thin_forestry", select = list(type = "level"), react = "silent")
+    # thinning per cell: the area per age class is a postsolve parameter; older gdx files carry it as a variable
+    thinSecd <- readGDX(gdx, "p35_thin_secdforest", react = "silent")
+    thinOpl <- readGDX(gdx, "o32_thin_forestry", react = "silent")
+    if (is.null(thinSecd) || is.null(thinOpl)) {
+      thinSecd <- readGDX(gdx, "ov35_thin_secdforest", select = list(type = "level"), react = "silent")
+      thinOpl <- readGDX(gdx, "ov32_thin_forestry", select = list(type = "level"), react = "silent")
+    }
     if (!is.null(thinSecd) && !is.null(thinOpl)) {
       thinned <- mbind(setNames(dimSums(thinSecd, dim = 3), "Secondary forest"),
                        setNames(dimSums(thinOpl, dim = 3), "Other planted forest"))
