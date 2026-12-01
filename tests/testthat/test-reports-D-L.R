@@ -61,6 +61,40 @@ test_that("reportEmissions legacy yearly integrates to the cumulative series", {
 })
 
 
+test_that("reportEmissions wood product pools add up to storage and release in HWP", {
+  run_only_if_full_tests_requested()
+  gdx <- fullDataGdxPath("magpie-default")
+  skip_if_not(file.exists(gdx), "gdx file not available")
+  pools <- c("Sawlogs and Veneer Logs", "Pulpwood", "Other Industrial Roundwood", "Buildings")
+  for (storageWood in c(TRUE, FALSE)) {
+    x <- reportEmissions(gdx, storageWood = storageWood)
+    for (flow in c("Storage in HWP", "Release from HWP")) {
+      for (prefix in c("Emissions|CO2|Land|Land-use Change|Timber|",
+                       "Emissions|CO2|Land|Cumulative|Land-use Change|Timber|")) {
+        unit <- if (grepl("Cumulative", prefix, fixed = TRUE)) " (Gt CO2)" else " (Mt CO2/yr)"
+        parent <- x[, , paste0(prefix, "+|", flow, unit)]
+        children <- x[, , paste0(prefix, flow, "|+|", pools, unit)]
+        expect_lt(max(abs(parent - dimSums(children, dim = 3)), na.rm = TRUE), 1e-6)
+        if (!storageWood) {
+          expect_lt(max(abs(children), na.rm = TRUE), 1e-9)
+        }
+      }
+    }
+  }
+  # the yearly pools integrate to the cumulative ones
+  x <- reportEmissions(gdx)
+  region <- if ("GLO" %in% getItems(x, dim = 1)) "GLO" else getItems(x, dim = 1)[1]
+  timestep <- as.numeric(m_yeardiff(gdx)[, getYears(x), ])
+  for (child in paste0(rep(c("Storage in HWP", "Release from HWP"), each = 4), "|+|", pools)) {
+    yearly <- as.numeric(x[region, , paste0("Emissions|CO2|Land|Land-use Change|Timber|", child, " (Mt CO2/yr)")])
+    cumulative <- as.numeric(x[region, , paste0("Emissions|CO2|Land|Cumulative|Land-use Change|Timber|", child,
+                                                " (Gt CO2)")])
+    yearly[1] <- 0
+    expect_lt(max(abs(cumsum(yearly * timestep) / 1000 - cumulative)), 1e-6)
+  }
+})
+
+
 test_that("reportEmissions children add up to the common-definitions identity", {
   run_only_if_full_tests_requested()
   # Emissions|CO2|AFOLU = Gross Emissions|CO2|AFOLU - Carbon Removal + Net Carbon Cycling|AFOLU, see
@@ -76,9 +110,9 @@ test_that("reportEmissions children add up to the common-definitions identity", 
                              "Soil|Soil Carbon Management|+|Emissions", "+|Legacy clearing"))
     carbonRemoval <- .sum(c("Regrowth|+|CO2-price AR", "Regrowth|+|NPI_NDC AR", "Regrowth|+|Cropland Tree Cover",
                             "Soil|Soil Carbon Management|+|Withdrawals", "Peatland|+|Negative",
-                            "Timber|Storage in HWP|+|Buildings"))
-    netCarbonCycling <- .sum(c("+|Wood Harvest", "Timber|+|Release from HWP",
-                               "Timber|Storage in HWP|+|Industrial Roundwood", "Regrowth|+|Secondary Forest",
+                            "Timber|Storage in HWP|+|Buildings", "Timber|Storage in HWP|+|Sawlogs and Veneer Logs"))
+    netCarbonCycling <- .sum(c("+|Wood Harvest", "Timber|+|Release from HWP", "Timber|Storage in HWP|+|Pulpwood",
+                               "Timber|Storage in HWP|+|Other Industrial Roundwood", "Regrowth|+|Secondary Forest",
                                "Regrowth|+|Timber Plantations", "Regrowth|+|Other Planted Forest",
                                "Forest degradation|+|Secondary forests", "Regrowth|+|Other Land",
                                "Soil|+|Cropland management", "Soil|Land Conversion|+|Withdrawals", "+|Residual"))
