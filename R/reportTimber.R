@@ -38,8 +38,9 @@
 #' Timber\|Volumetric\|Production\|Roundwood\|Source\|+\|Harvest residues | Mm3/yr | Wood from harvest residues
 #' Timber\|Volumetric\|Production\|Roundwood\|Thinning\|+\|Secondary forest | Mm3/yr | Thinning wood
 #' Timber\|Volumetric\|Production\|Roundwood\|Thinning\|+\|Other planted forest | Mm3/yr | Thinning wood
-#' Timber\|Volumetric\|Production\|Roundwood\|Sawlog-grade\|+\|Natural vegetation | Mm3/yr | Sawlog-grade harvest
-#' Timber\|Volumetric\|Production\|Roundwood\|Sawlog-grade\|+\|Planted forest | Mm3/yr | Sawlog-grade harvest
+#' Timber\|Volumetric\|Production\|Roundwood\|Sawlog-grade | Mm3/yr | Max. sawlog-grade industrial roundwood
+#' Timber\|Volumetric\|Production\|Roundwood\|Sawlog-grade\|+\|Natural vegetation | Mm3/yr | Max., natural forest
+#' Timber\|Volumetric\|Production\|Roundwood\|Sawlog-grade\|+\|Planted forest | Mm3/yr | Max., planted forest
 #'
 #' @section Timber trade variables:
 #' Name | Unit | Meta
@@ -119,15 +120,20 @@ reportTimber <- function(gdx, level = "regglo") {
       logging <- toVol(logArea * logStem[, getYears(logArea), ] / periods,
                        "Timber|Volumetric|Production|Roundwood|Selective logging")
     }
-    # the sawlog variables have only upper bounds and are degenerate where the sawlog floor is slack,
-    # so report the bound: level plus the smaller slack of the two upper-bound rows (level only in older gdx files)
+    # sawlog-grade wood within industrial roundwood: level plus the smaller slack of the two upper-bound rows per cell
     sawlogMax <- function(variable, rowNames) {
       sawlogLevel <- readGDX(gdx, variable, select = selectLevel, react = "silent")
       boundRows <- lapply(rowNames, function(row) readGDX(gdx, row, react = "silent"))
       if (is.null(sawlogLevel) || any(vapply(boundRows, is.null, logical(1)))) {
         return(sawlogLevel)
       }
-      rowSlack <- lapply(boundRows, function(row) collapseNames(row[, , "upper"]) - collapseNames(row[, , "level"]))
+      rowSlack <- lapply(boundRows, function(row) {
+        rowUpper <- 0
+        if ("upper" %in% getNames(row)) {
+          rowUpper <- collapseNames(row[, , "upper"])
+        }
+        rowUpper - collapseNames(row[, , "level"])
+      })
       headroom <- pmin(rowSlack[[1]], rowSlack[[2]])
       headroom[!is.finite(headroom) | headroom < 0] <- 0
       collapseNames(sawlogLevel) + headroom
@@ -137,6 +143,11 @@ reportTimber <- function(gdx, level = "regglo") {
                          paste0(sawlogPrefix, "Natural vegetation")),
                    toVol(sawlogMax("ov_prod_sawlog_forestry", c("oq32_prod_sawlog", "oq32_sawlog_wood")),
                          paste0(sawlogPrefix, "Planted forest")))
+    if (!is.null(sawlog)) {
+      sawlog <- mbind(setNames(dimSums(sawlog, dim = 3),
+                               "Timber|Volumetric|Production|Roundwood|Sawlog-grade (Mm3/yr)"),
+                      sawlog)
+    }
 
     netTrade <- collapseNames(a[, , "Net-Trade"])
     getNames(netTrade) <- paste0("Timber|Volumetric|Net-Trade|Roundwood|+|", getNames(netTrade))
