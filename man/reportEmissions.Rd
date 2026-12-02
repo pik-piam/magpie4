@@ -79,9 +79,18 @@ S_LAND, NOT this managed-land quantity, so do not benchmark net Land against it.
    Emissions|CO2|Land|Land-use Change|Soil|Land Conversion|Withdrawals|CO2-price AR|+|Natural Forest \tab Mt CO2/yr \tab Soil CO2 removals on CO2-price re/afforestation land with natural vegetation \cr
    Emissions|CO2|Land|Land-use Change|Soil|Land Conversion|Withdrawals|CO2-price AR|+|Plantation \tab Mt CO2/yr \tab Soil CO2 removals on CO2-price re/afforestation land with plantations \cr
    Emissions|CO2|Land|Land-use Change|Soil|Land Conversion|Withdrawals|+|NPI_NDC AR \tab Mt CO2/yr \tab Soil CO2 removals on NPI/NDC re/afforestation land (forestry soil flux split by area) \cr
-   Emissions|CO2|Land|Land-use Change|Soil|Land Conversion|Withdrawals|+|Young Secondary Forest \tab Mt CO2/yr \tab Soil CO2 removals on young secondary forest (other land soil flux split by area) \cr
-   Emissions|CO2|Land|Land-use Change|Soil|Land Conversion|Withdrawals|+|Secondary Forest on Abandoned Land \tab Mt CO2/yr \tab Soil CO2 removals on secondary forest grown on abandoned land (secondary forest soil flux split by area) \cr
-   Emissions|CO2|Land|Land-use Change|Soil|Land Conversion|Withdrawals|+|Other \tab Mt CO2/yr \tab Soil CO2 removals from land-use conversion on all other land \cr
+   Emissions|CO2|Land|Land-use Change|Soil|Land Conversion|Withdrawals|+|Timber Plantations \tab Mt CO2/yr \tab Soil CO2 removals on timber plantations (forestry soil flux split by area) \cr
+   Emissions|CO2|Land|Land-use Change|Soil|Land Conversion|Withdrawals|+|Other Planted Forest \tab Mt CO2/yr \tab Soil CO2 removals on other planted forest, if the gdx has this pool (forestry soil flux split by area) \cr
+   Emissions|CO2|Land|Land-use Change|Soil|Land Conversion|Withdrawals|+|Primary Forest \tab Mt CO2/yr \tab Soil CO2 removals on primary forest \cr
+   Emissions|CO2|Land|Land-use Change|Soil|Land Conversion|Withdrawals|+|Secondary Forest \tab Mt CO2/yr \tab Soil CO2 removals on secondary forest \cr
+   Emissions|CO2|Land|Land-use Change|Soil|Land Conversion|Withdrawals|Secondary Forest|+|Abandoned Land \tab Mt CO2/yr \tab Soil CO2 removals on secondary forest grown on abandoned land (secondary forest soil flux split by area) \cr
+   Emissions|CO2|Land|Land-use Change|Soil|Land Conversion|Withdrawals|Secondary Forest|+|Other \tab Mt CO2/yr \tab Soil CO2 removals on the rest of secondary forest \cr
+   Emissions|CO2|Land|Land-use Change|Soil|Land Conversion|Withdrawals|+|Other Land \tab Mt CO2/yr \tab Soil CO2 removals on other land \cr
+   Emissions|CO2|Land|Land-use Change|Soil|Land Conversion|Withdrawals|Other Land|+|Young Secondary Forest \tab Mt CO2/yr \tab Soil CO2 removals on young secondary forest (other land soil flux split by area) \cr
+   Emissions|CO2|Land|Land-use Change|Soil|Land Conversion|Withdrawals|Other Land|+|Other Natural Land \tab Mt CO2/yr \tab Soil CO2 removals on other natural land (other land soil flux split by area) \cr
+   Emissions|CO2|Land|Land-use Change|Soil|Land Conversion|Withdrawals|+|Cropland \tab Mt CO2/yr \tab Soil CO2 removals on cropland from land-use conversion (tree cover effect: Cropland management) \cr
+   Emissions|CO2|Land|Land-use Change|Soil|Land Conversion|Withdrawals|+|Pasture \tab Mt CO2/yr \tab Soil CO2 removals on pasture \cr
+   Emissions|CO2|Land|Land-use Change|Soil|Land Conversion|Withdrawals|+|Urban \tab Mt CO2/yr \tab Soil CO2 removals on urban land \cr
    Emissions|CO2|Land|Land-use Change|Soil|+|Cropland management \tab Mt CO2/yr \tab Net soil CO2 flux from cropland management changes \cr
    Emissions|CO2|Land|Land-use Change|Soil|Cropland management|++|Treecover \tab Mt CO2/yr \tab Net soil CO2 flux from changes in cropland tree cover \cr
    Emissions|CO2|Land|Land-use Change|Soil|Cropland management|Treecover|+|Emissions \tab Mt CO2/yr \tab Soil CO2 emissions from less cropland tree cover \cr
