@@ -72,9 +72,18 @@
 #' Emissions\|CO2\|Land\|Land-use Change\|Soil\|Land Conversion\|Withdrawals\|CO2-price AR\|+\|Natural Forest | Mt CO2/yr | Soil CO2 removals on CO2-price re/afforestation land with natural vegetation
 #' Emissions\|CO2\|Land\|Land-use Change\|Soil\|Land Conversion\|Withdrawals\|CO2-price AR\|+\|Plantation | Mt CO2/yr | Soil CO2 removals on CO2-price re/afforestation land with plantations
 #' Emissions\|CO2\|Land\|Land-use Change\|Soil\|Land Conversion\|Withdrawals\|+\|NPI_NDC AR | Mt CO2/yr | Soil CO2 removals on NPI/NDC re/afforestation land (forestry soil flux split by area)
-#' Emissions\|CO2\|Land\|Land-use Change\|Soil\|Land Conversion\|Withdrawals\|+\|Young Secondary Forest | Mt CO2/yr | Soil CO2 removals on young secondary forest (other land soil flux split by area)
-#' Emissions\|CO2\|Land\|Land-use Change\|Soil\|Land Conversion\|Withdrawals\|+\|Secondary Forest on Abandoned Land | Mt CO2/yr | Soil CO2 removals on secondary forest grown on abandoned land (secondary forest soil flux split by area)
-#' Emissions\|CO2\|Land\|Land-use Change\|Soil\|Land Conversion\|Withdrawals\|+\|Other | Mt CO2/yr | Soil CO2 removals from land-use conversion on all other land
+#' Emissions\|CO2\|Land\|Land-use Change\|Soil\|Land Conversion\|Withdrawals\|+\|Timber Plantations | Mt CO2/yr | Soil CO2 removals on timber plantations (forestry soil flux split by area)
+#' Emissions\|CO2\|Land\|Land-use Change\|Soil\|Land Conversion\|Withdrawals\|+\|Other Planted Forest | Mt CO2/yr | Soil CO2 removals on other planted forest, if the gdx has this pool (forestry soil flux split by area)
+#' Emissions\|CO2\|Land\|Land-use Change\|Soil\|Land Conversion\|Withdrawals\|+\|Primary Forest | Mt CO2/yr | Soil CO2 removals on primary forest
+#' Emissions\|CO2\|Land\|Land-use Change\|Soil\|Land Conversion\|Withdrawals\|+\|Secondary Forest | Mt CO2/yr | Soil CO2 removals on secondary forest
+#' Emissions\|CO2\|Land\|Land-use Change\|Soil\|Land Conversion\|Withdrawals\|Secondary Forest\|+\|Abandoned Land | Mt CO2/yr | Soil CO2 removals on secondary forest grown on abandoned land (secondary forest soil flux split by area)
+#' Emissions\|CO2\|Land\|Land-use Change\|Soil\|Land Conversion\|Withdrawals\|Secondary Forest\|+\|Other | Mt CO2/yr | Soil CO2 removals on the rest of secondary forest
+#' Emissions\|CO2\|Land\|Land-use Change\|Soil\|Land Conversion\|Withdrawals\|+\|Other Land | Mt CO2/yr | Soil CO2 removals on other land
+#' Emissions\|CO2\|Land\|Land-use Change\|Soil\|Land Conversion\|Withdrawals\|Other Land\|+\|Young Secondary Forest | Mt CO2/yr | Soil CO2 removals on young secondary forest (other land soil flux split by area)
+#' Emissions\|CO2\|Land\|Land-use Change\|Soil\|Land Conversion\|Withdrawals\|Other Land\|+\|Other Natural Land | Mt CO2/yr | Soil CO2 removals on other natural land (other land soil flux split by area)
+#' Emissions\|CO2\|Land\|Land-use Change\|Soil\|Land Conversion\|Withdrawals\|+\|Cropland | Mt CO2/yr | Soil CO2 removals on cropland from land-use conversion (tree cover effect: Cropland management)
+#' Emissions\|CO2\|Land\|Land-use Change\|Soil\|Land Conversion\|Withdrawals\|+\|Pasture | Mt CO2/yr | Soil CO2 removals on pasture
+#' Emissions\|CO2\|Land\|Land-use Change\|Soil\|Land Conversion\|Withdrawals\|+\|Urban | Mt CO2/yr | Soil CO2 removals on urban land
 #' Emissions\|CO2\|Land\|Land-use Change\|Soil\|+\|Cropland management | Mt CO2/yr | Net soil CO2 flux from cropland management changes
 #' Emissions\|CO2\|Land\|Land-use Change\|Soil\|Cropland management\|++\|Treecover | Mt CO2/yr | Net soil CO2 flux from changes in cropland tree cover
 #' Emissions\|CO2\|Land\|Land-use Change\|Soil\|Cropland management\|Treecover\|+\|Emissions | Mt CO2/yr | Soil CO2 emissions from less cropland tree cover
@@ -620,10 +629,6 @@ reportEmissions <- function(gdx, level = "regglo", storageWood = TRUE, legacyEmi
     otherSet <- c("other_othernat", "other_youngsecdf")
   }
 
-  # land types with their own soil withdrawal child
-  soilCdrLand <- intersect(c("forestry_aff", "forestry_ndc", "other_youngsecdf"),
-                           getItems(yearlyCO2$somLu_neg, dim = "land"))
-
   # nolint start: line_length_linter
   emissionsReport <- with(yearlyCO2, mbind(
     emissionsReport,
@@ -681,8 +686,6 @@ reportEmissions <- function(gdx, level = "regglo", storageWood = TRUE, legacyEmi
     setNames(somLuAff_neg[, , "aff_natveg"],      "Emissions|CO2|Land|Land-use Change|Soil|Land Conversion|Withdrawals|CO2-price AR|+|Natural Forest (Mt CO2/yr)"),
     setNames(somLuAff_neg[, , "aff_plant"],       "Emissions|CO2|Land|Land-use Change|Soil|Land Conversion|Withdrawals|CO2-price AR|+|Plantation (Mt CO2/yr)"),
     setNames(somLu_neg[, , "forestry_ndc"],       "Emissions|CO2|Land|Land-use Change|Soil|Land Conversion|Withdrawals|+|NPI_NDC AR (Mt CO2/yr)"),
-    setNames(dimSums(somLu_neg[, , soilCdrLand, invert = TRUE], dim = 3) - dimSums(somLuAbandoned_neg, dim = 3),
-             "Emissions|CO2|Land|Land-use Change|Soil|Land Conversion|Withdrawals|+|Other (Mt CO2/yr)"),
 
     # SOM-MA
     setNames(dimSums(somMa, dim = 3),             "Emissions|CO2|Land|Land-use Change|Soil|+|Cropland management (Mt CO2/yr)"),
@@ -772,14 +775,30 @@ reportEmissions <- function(gdx, level = "regglo", storageWood = TRUE, legacyEmi
       setNames(dimSums(yearlyCO2$regrowth[, , "other_othernat"], dim = 3),
                paste0(prefix, "Other Land|+|Other Natural Land (Mt CO2/yr)")))
   }
-  prefix <- "Emissions|CO2|Land|Land-use Change|Soil|Land Conversion|Withdrawals|+|"
-  if ("other_youngsecdf" %in% soilCdrLand) {
+  # Soil withdrawals on land conversion by land type, as for regrowth (the AR children are above)
+  prefix   <- "Emissions|CO2|Land|Land-use Change|Soil|Land Conversion|Withdrawals|"
+  somLuNeg <- yearlyCO2$somLu_neg
+  soilLand <- c(forestry_plant = "Timber Plantations", forestry_other_planted = "Other Planted Forest",
+                primforest = "Primary Forest", secdforest = "Secondary Forest", other = "Other Land",
+                other_othernat = "Other Land", other_youngsecdf = "Other Land", crop = "Cropland",
+                crop_area = "Cropland", crop_fallow = "Cropland", crop_treecover = "Cropland",
+                past = "Pasture", urban = "Urban")
+  soilLand <- soilLand[intersect(names(soilLand), getItems(somLuNeg, dim = "land"))]
+  for (landType in unique(soilLand)) {
     emissionsReport <- mbind(emissionsReport,
-      setNames(yearlyCO2$somLu_neg[, , "other_youngsecdf"], paste0(prefix, "Young Secondary Forest (Mt CO2/yr)")))
+      setNames(dimSums(somLuNeg[, , names(soilLand)[soilLand == landType]], dim = 3),
+               paste0(prefix, "+|", landType, " (Mt CO2/yr)")))
   }
   if ("lu_som_luc_abandoned" %in% getItems(co2_raw, dim = "type")) {
     emissionsReport <- mbind(emissionsReport,
-      setNames(yearlyCO2$somLuAbandoned_neg, paste0(prefix, "Secondary Forest on Abandoned Land (Mt CO2/yr)")))
+      setNames(yearlyCO2$somLuAbandoned_neg, paste0(prefix, "Secondary Forest|+|Abandoned Land (Mt CO2/yr)")),
+      setNames(dimSums(somLuNeg[, , "secdforest"], dim = 3) - yearlyCO2$somLuAbandoned_neg,
+               paste0(prefix, "Secondary Forest|+|Other (Mt CO2/yr)")))
+  }
+  if (all(c("other_othernat", "other_youngsecdf") %in% getItems(somLuNeg, dim = "land"))) {
+    emissionsReport <- mbind(emissionsReport,
+      setNames(somLuNeg[, , "other_youngsecdf"], paste0(prefix, "Other Land|+|Young Secondary Forest (Mt CO2/yr)")),
+      setNames(somLuNeg[, , "other_othernat"], paste0(prefix, "Other Land|+|Other Natural Land (Mt CO2/yr)")))
   }
 
   # Other planted forest is an optional forestry pool: when the gdx separates it from timber

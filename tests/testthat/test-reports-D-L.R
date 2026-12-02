@@ -133,8 +133,8 @@ test_that("reportEmissions children add up to the common-definitions identity", 
     carbonRemoval <- .sum(c("Regrowth|+|CO2-price AR", "Regrowth|+|NPI_NDC AR", "Regrowth|+|Cropland Tree Cover",
                             "Soil|Land Conversion|Withdrawals|+|CO2-price AR",
                             "Soil|Land Conversion|Withdrawals|+|NPI_NDC AR",
-                            "Soil|Land Conversion|Withdrawals|+|Young Secondary Forest",
-                            "Soil|Land Conversion|Withdrawals|+|Secondary Forest on Abandoned Land",
+                            "Soil|Land Conversion|Withdrawals|Other Land|+|Young Secondary Forest",
+                            "Soil|Land Conversion|Withdrawals|Secondary Forest|+|Abandoned Land",
                             "Soil|Cropland management|Treecover|+|Withdrawals",
                             "Soil|Soil Carbon Management|+|Withdrawals", "Peatland|+|Negative",
                             "Timber|Storage in HWP|+|Buildings", "Timber|Storage in HWP|+|Sawlogs and Veneer Logs",
@@ -146,7 +146,11 @@ test_that("reportEmissions children add up to the common-definitions identity", 
                                "Regrowth|+|Timber Plantations", "Regrowth|+|Other Planted Forest",
                                "Forest degradation|+|Secondary forests", "Regrowth|Other Land|+|Other Natural Land",
                                "Soil|Cropland management|++|Other than treecover",
-                               "Soil|Land Conversion|Withdrawals|+|Other", "+|Residual"))
+                               paste0("Soil|Land Conversion|Withdrawals|",
+                                      c("+|Timber Plantations", "+|Other Planted Forest", "+|Primary Forest",
+                                        "Secondary Forest|+|Other", "Other Land|+|Other Natural Land",
+                                        "+|Cropland", "+|Pasture", "+|Urban")),
+                               "+|Residual"))
     net <- x[, , "Emissions|CO2|Land|+|Land-use Change (Mt CO2/yr)"]
     expect_lt(max(abs(grossEmissions + carbonRemoval + netCarbonCycling - net), na.rm = TRUE), 1e-6)
     expect_gte(min(grossEmissions, na.rm = TRUE), -1e-6)
@@ -156,8 +160,14 @@ test_that("reportEmissions children add up to the common-definitions identity", 
       expect_lt(max(abs(.sum(children) - .sum(parent)), na.rm = TRUE), 1e-6, label = parent)
     }
     .expectParts("Soil|Land Conversion|+|Withdrawals",
-                 paste0("Soil|Land Conversion|Withdrawals|+|", c("CO2-price AR", "NPI_NDC AR", "Young Secondary Forest",
-                                                                 "Secondary Forest on Abandoned Land", "Other")))
+                 paste0("Soil|Land Conversion|Withdrawals|+|",
+                        c("CO2-price AR", "NPI_NDC AR", "Timber Plantations", "Other Planted Forest", "Primary Forest",
+                          "Secondary Forest", "Other Land", "Cropland", "Pasture", "Urban")))
+    .expectParts("Soil|Land Conversion|Withdrawals|+|Secondary Forest",
+                 paste0("Soil|Land Conversion|Withdrawals|Secondary Forest|+|", c("Abandoned Land", "Other")))
+    .expectParts("Soil|Land Conversion|Withdrawals|+|Other Land",
+                 paste0("Soil|Land Conversion|Withdrawals|Other Land|+|",
+                        c("Young Secondary Forest", "Other Natural Land")))
     .expectParts("Soil|Land Conversion|Withdrawals|+|CO2-price AR",
                  paste0("Soil|Land Conversion|Withdrawals|CO2-price AR|+|", c("Natural Forest", "Plantation")))
     .expectParts("Soil|+|Cropland management",
