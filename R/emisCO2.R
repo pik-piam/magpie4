@@ -736,6 +736,11 @@ emisCO2 <- function(gdx, file = NULL, level = "cell", unit = "gas",
                 }
             }
         }
+        naturalShare <- NULL
+        if (!is.null(regrowthEmisSecdf_nat)) {
+            naturalShare <- dimSums(naturalArea, dim = 3) / dimSums(area, dim = 3)
+            naturalShare[is.na(naturalShare)] <- 0
+        }
 
         # --- Other land
         densityAg <- densities$other[, , agPools]
@@ -824,7 +829,8 @@ emisCO2 <- function(gdx, file = NULL, level = "cell", unit = "gas",
         regrowth <- dimSums(regrowth, dim = "ac")
         regrowthNatural <- if (is.null(regrowthEmisSecdf_nat)) NULL else dimSums(regrowthEmisSecdf_nat, dim = "ac")
 
-        return(list(regrowth = regrowth, structObjVeg = structObjVeg, regrowthNatural = regrowthNatural))
+        return(list(regrowth = regrowth, structObjVeg = structObjVeg, regrowthNatural = regrowthNatural,
+                    naturalShare = naturalShare))
     }
 
     ###
@@ -848,6 +854,7 @@ emisCO2 <- function(gdx, file = NULL, level = "cell", unit = "gas",
     regrowth       <- regrowthOut$regrowth
     structObjVeg   <- regrowthOut$structObjVeg
     regrowthNatural <- regrowthOut$regrowthNatural
+    naturalShare    <- regrowthOut$naturalShare
 
     ###
     # PREPARE OUTPUT OBJECT -------------------------------------------------------------------------------------------
@@ -972,6 +979,14 @@ emisCO2 <- function(gdx, file = NULL, level = "cell", unit = "gas",
         emisRegrowthNatural <- add_dimension(.expandTypes(regrowthNatural), dim = 3.3, nm = "lu_regrowth_abandoned",
                                              add = "type")
         output <- mbind(output, emisRegrowthNatural)
+    }
+    # soil flux of that part, split by area like the forestry soil flux (subset of lu_som_luc)
+    if (dynSom && !is.null(naturalShare)) {
+        emisLuSOMNatural <- emisLuSOM
+        emisLuSOMNatural[, , ] <- 0
+        emisLuSOMNatural[, , "secdforest"] <- emisLuSOM[, , "secdforest"] * naturalShare[, getYears(emisLuSOM), ]
+        getItems(emisLuSOMNatural, dim = "type") <- "lu_som_luc_abandoned"
+        output <- mbind(output, emisLuSOMNatural)
     }
 
     # --- no data in y1995, correct for timestep length
