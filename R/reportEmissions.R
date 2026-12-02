@@ -49,13 +49,17 @@
 #' Emissions\|CO2\|Land\|Land-use Change\|Forest degradation\|+\|Primary forests | Mt CO2/yr | CO2 emissions from degradation of primary forests
 #' Emissions\|CO2\|Land\|Land-use Change\|Forest degradation\|+\|Secondary forests | Mt CO2/yr | CO2 emissions from degradation of secondary forests
 #' Emissions\|CO2\|Land\|Land-use Change\|+\|Other land conversion | Mt CO2/yr | CO2 emissions from conversion of other natural land
-#' Emissions\|CO2\|Land\|Land-use Change\|+\|Regrowth | Mt CO2/yr | CO2 removals from forest regrowth (negative values)
+#' Emissions\|CO2\|Land\|Land-use Change\|+\|Regrowth | Mt CO2/yr | Net CO2 flux from regrowth (can be positive, e.g. litter loss on abandoned pasture)
 #' Emissions\|CO2\|Land\|Land-use Change\|Regrowth\|+\|CO2-price AR | Mt CO2/yr | CO2 removals from afforestation/reforestation driven by CO2 price
 #' Emissions\|CO2\|Land\|Land-use Change\|Regrowth\|+\|NPI_NDC AR | Mt CO2/yr | CO2 removals from afforestation/reforestation under national policies
 #' Emissions\|CO2\|Land\|Land-use Change\|Regrowth\|+\|Timber Plantations | Mt CO2/yr | CO2 removals from timber plantation regrowth
 #' Emissions\|CO2\|Land\|Land-use Change\|Regrowth\|+\|Secondary Forest | Mt CO2/yr | CO2 removals from secondary forest regrowth
 #' Emissions\|CO2\|Land\|Land-use Change\|Regrowth\|+\|Cropland Tree Cover | Mt CO2/yr | CO2 removals from trees on cropland
-#' Emissions\|CO2\|Land\|Land-use Change\|Regrowth\|+\|Other Land | Mt CO2/yr | CO2 removals from regrowth on other land
+#' Emissions\|CO2\|Land\|Land-use Change\|Regrowth\|+\|Other Land | Mt CO2/yr | Net CO2 flux from regrowth on other land (can be positive, e.g. when young secondary forest moves to secondary forest)
+#' Emissions\|CO2\|Land\|Land-use Change\|Regrowth\|Secondary Forest\|+\|Abandoned Land | Mt CO2/yr | CO2 removals in secondary forest on land abandoned since 1995, which moved over from young secondary forest at 20 tC/ha (see \code{\link{secdforestNaturalOrigin}}); includes the carbon moved in at that step
+#' Emissions\|CO2\|Land\|Land-use Change\|Regrowth\|Secondary Forest\|+\|Other | Mt CO2/yr | CO2 removals in all other secondary forest (stock of 1995, regrowth after wood harvest, after shifting cultivation and after restoration)
+#' Emissions\|CO2\|Land\|Land-use Change\|Regrowth\|Other Land\|+\|Young Secondary Forest | Mt CO2/yr | CO2 removals in young secondary forest on abandoned land, below the 20 tC/ha forest threshold and still counted as other land; net of the carbon moved out to secondary forest
+#' Emissions\|CO2\|Land\|Land-use Change\|Regrowth\|Other Land\|+\|Other Natural Land | Mt CO2/yr | CO2 removals in other natural land, i.e. regrowth toward non-forest vegetation
 #' Emissions\|CO2\|Land\|Land-use Change\|+\|Peatland | Mt CO2/yr | Net CO2 flux from managed peatlands
 #' Emissions\|CO2\|Land\|Land-use Change\|Peatland\|+\|Positive | Mt CO2/yr | CO2 emissions from drained peatlands
 #' Emissions\|CO2\|Land\|Land-use Change\|Peatland\|+\|Negative | Mt CO2/yr | CO2 removals from rewetted peatlands
@@ -73,13 +77,13 @@
 #' Emissions\|CO2\|Land\|Land-use Change\|Wood Harvest\|+\|Other Land | Mt CO2/yr | CO2 emissions from harvest on other land
 #' Emissions\|CO2\|Land\|Land-use Change\|+\|Timber | Mt CO2/yr | Net CO2 flux from harvested wood products (storage minus release)
 #' Emissions\|CO2\|Land\|Land-use Change\|Timber\|+\|Storage in HWP | Mt CO2/yr | CO2 stored in harvested wood products (negative values)
+#' Emissions\|CO2\|Land\|Land-use Change\|Timber\|Storage in HWP\|+\|Sawlogs and Veneer Logs | Mt CO2/yr | CO2 stored in products from sawlogs and veneer logs (half-life 30 years); Pulpwood (2 years) and Other Industrial Roundwood (20 years) analogous, all three without building wood
+#' Emissions\|CO2\|Land\|Land-use Change\|Timber\|Storage in HWP\|+\|Buildings | Mt CO2/yr | CO2 stored in construction wood (half-life 60 years), taken out of the industrial roundwood classes; children of Release from HWP analogous
 #' Emissions\|CO2\|Land\|Land-use Change\|Timber\|+\|Release from HWP | Mt CO2/yr | CO2 released from decay of harvested wood products
 #' Emissions\|CO2\|Land\|Land-use Change\|+\|Legacy clearing | Mt CO2/yr | REPORTING REFRAME: net correction spreading the instantaneous aboveground clearing pulse (deforestation + other-land conversion) over a slash/deadwood decay tail, mirroring the HWP convolution. Added on top of the raw Deforestation/Other-land-conversion lines, which stay at 100 percent instantaneous. Always reported; exactly zero when legacyEmis=FALSE.
 #' Emissions\|CO2\|Land\|Land-use Change\|Legacy clearing\|+\|Storage | Mt CO2/yr | Clearing carbon deferred into the slash/deadwood pool this year (strictly <= 0, a withdrawal from the instantaneous flux). Always reported; zero when legacyEmis=FALSE.
 #' Emissions\|CO2\|Land\|Land-use Change\|Legacy clearing\|+\|Release | Mt CO2/yr | Clearing carbon released from decay of the slash/deadwood pool (strictly >= 0). Always reported; zero when legacyEmis=FALSE.
 #' Emissions\|CO2\|Land\|Land-use Change\|Excl Legacy clearing | Mt CO2/yr | Net CO2 flux from land-use change excluding the legacy-clearing reframe: the raw instantaneous accounting, equal to the legacyEmis=FALSE value of +\|Land-use Change (non-additive memo; only when legacyEmis=TRUE)
-#' Emissions\|CO2\|Land\|Land-use Change\|Gross Positive | Mt CO2/yr | Gross source of the LUC-CO2 flux: all positive process contributions summed (non-additive memo; net = Gross Positive + Gross Negative). Mirrors ScenarioMIP Gross Emissions (Land part).
-#' Emissions\|CO2\|Land\|Land-use Change\|Gross Negative | Mt CO2/yr | Gross sink of the LUC-CO2 flux: all negative process contributions summed (non-additive memo). Mirrors ScenarioMIP Gross Removals (Land part).
 #' Emissions\|CO2\|Land\|Land-use Change\|+\|Residual | Mt CO2/yr | Residual CO2 flux not captured in other categories
 #' Emissions\|CO2\|Land\|Land-use Change\|Residual\|+\|Positive | Mt CO2/yr | Positive residual CO2 flux
 #' Emissions\|CO2\|Land\|Land-use Change\|Residual\|+\|Negative | Mt CO2/yr | Negative residual CO2 flux
@@ -111,8 +115,6 @@
 #' Emissions\|CO2\|Land\|Cumulative\|Land-use Change\|+\|Legacy clearing | Gt CO2 | Cumulative legacy clearing correction. Always reported; zero when legacyEmis=FALSE.
 #' Emissions\|CO2\|Land\|Cumulative\|Land-use Change\|Excl Legacy clearing | Gt CO2 | Cumulative net CO2 flux from land-use change excluding the legacy reframe (non-additive memo; only when legacyEmis=TRUE)
 #' Emissions\|CO2\|Land\|Cumulative\|Land-use Change\|+\|Residual | Gt CO2 | Cumulative residual CO2 flux
-#' Emissions\|CO2\|Land\|Cumulative\|Land-use Change\|Gross Positive | Gt CO2 | Cumulative gross source of the LUC-CO2 flux (non-additive memo; net = Gross Positive + Gross Negative)
-#' Emissions\|CO2\|Land\|Cumulative\|Land-use Change\|Gross Negative | Gt CO2 | Cumulative gross sink of the LUC-CO2 flux (non-additive memo)
 #'
 #' @section N2O emissions variables:
 #' Name | Unit | Meta
@@ -156,6 +158,10 @@
 #' @md
 #'
 reportEmissions <- function(gdx, level = "regglo", storageWood = TRUE, legacyEmis = TRUE) {
+  # sign splits are taken per region, so World comes from the regional report
+  if (level == "glo") {
+    return(reportEmissions(gdx, level = "regglo", storageWood = storageWood, legacyEmis = legacyEmis)["GLO", , ])
+  }
   # -----------------------------------------------------------------------------------------------------------------
   # All transformations (lowpass filter, cumulative) will be applied to this single dataset
   co2_raw <- emisCO2(gdx, level = level, unit = "gas", sum_land = FALSE, sum_cpool = FALSE)
@@ -184,6 +190,23 @@ reportEmissions <- function(gdx, level = "regglo", storageWood = TRUE, legacyEmi
   # -----------------------------------------------------------------------------------------------------------------
   # Calculate CO2 emissions with different transformations
 
+  # Cumulative sum (Gt CO2) of a flux in Mt CO2/yr, weighted by timestep length, relative to 1995
+  .cumulate <- function(x) {
+    x[, "y1995", ] <- 0
+    x <- x * m_yeardiff(gdx)[, getYears(x), ]
+    x <- as.magpie(apply(x, c(1, 3), cumsum))
+    return((x - setYears(x[, 1995, ], NULL)) / 1000)
+  }
+
+  # GLO as the sum of the regions, for sign splits taken per region
+  .sumRegions <- function(x) {
+    regions <- setdiff(getItems(x, dim = 1), "GLO")
+    if ("GLO" %in% getItems(x, dim = 1) && length(regions) > 0) {
+      x["GLO", , ] <- dimSums(x[regions, , ], dim = 1)
+    }
+    return(x)
+  }
+
   .calcCO2 <- function(.lowpass = 0, .cumulative = FALSE, .landCarbonSink = "grassi") {
     # Start with raw CO2 data (already calculated above)
     co2 <- co2_raw
@@ -204,17 +227,7 @@ reportEmissions <- function(gdx, level = "regglo", storageWood = TRUE, legacyEmi
     # If cumulative, apply timestep weighting and cumulative sum to raw data
     if (.cumulative) {
       # Always use raw data for cumulative calculation
-      co2 <- co2_raw
-
-      # Apply timestep weighting and cumulative sum
-      timesteps <- m_yeardiff(gdx)
-      co2[, "y1995", ] <- 0
-      co2 <- co2 * timesteps[, getYears(co2), ]
-      co2 <- as.magpie(apply(co2, c(1, 3), cumsum))
-      co2 <- co2 - setYears(co2[, 1995, ], NULL)
-
-      # Convert to Gt
-      co2 <- co2 / 1000
+      co2 <- .cumulate(co2_raw)
       eClimateChange <- eClimateChange / 1000
     }
 
@@ -226,6 +239,11 @@ reportEmissions <- function(gdx, level = "regglo", storageWood = TRUE, legacyEmi
     degradation      <- collapseNames(dimSums(co2[, , "lu_degrad"],           dim = "c_pools"))
     other_conversion <- collapseNames(dimSums(co2[, , "lu_other_conversion"], dim = "c_pools"))
     regrowth         <- collapseNames(dimSums(co2[, , "lu_regrowth"],         dim = "c_pools"))
+    # secondary forest grown on abandoned land (subset of the secdforest regrowth)
+    regrowthAbandoned <- NULL
+    if ("lu_regrowth_abandoned" %in% getItems(co2, dim = "type")) {
+      regrowthAbandoned <- dimSums(co2[, , "lu_regrowth_abandoned"][, , "secdforest"], dim = 3)
+    }
     harvest          <- collapseNames(dimSums(co2[, , "lu_harvest"],          dim = "c_pools"))
     som              <- collapseNames(dimSums(co2[, , "lu_som"],              dim = "c_pools"))
     residual         <- collapseNames(dimSums(co2[, , "residual"],            dim = "c_pools"))
@@ -295,6 +313,9 @@ reportEmissions <- function(gdx, level = "regglo", storageWood = TRUE, legacyEmi
       emisWoodInflow  <- collapseNames(emisWoodProducts[, , "wood_inflow"]) # inflow is negative emissions
       emisWoodOutflow <- collapseNames(emisWoodProducts[, , "wood_outflow"])
       emisWoodNet     <- collapseNames(emisWoodInflow + emisWoodOutflow)
+      # Industrial roundwood by class (sawlogs, pulpwood, other), parts of emisWoodInflow and emisWoodOutflow
+      emisIrInflow  <- emisWoodProducts[, , c("sawlogs_inflow", "pulpwood_inflow", "otherIndRoundwood_inflow")]
+      emisIrOutflow <- emisWoodProducts[, , c("sawlogs_outflow", "pulpwood_outflow", "otherIndRoundwood_outflow")]
 
       # Building materials
       emisBuildingInflow  <- collapseNames(emisWoodProducts[, , "building_inflow"]) # inflow is negative emissions
@@ -311,6 +332,10 @@ reportEmissions <- function(gdx, level = "regglo", storageWood = TRUE, legacyEmi
       dummy[, , ] <- 0
       emisWoodNet         <- dummy
       emisWoodInflow      <- dummy
+      emisIrInflow        <- setNames(mbind(dummy, dummy, dummy),
+                                      c("sawlogs_inflow", "pulpwood_inflow", "otherIndRoundwood_inflow"))
+      emisIrOutflow       <- setNames(mbind(dummy, dummy, dummy),
+                                      c("sawlogs_outflow", "pulpwood_outflow", "otherIndRoundwood_outflow"))
       emisWoodOutflow     <- dummy
       emisBuildingNet     <- dummy
       emisBuildingInflow  <- dummy
@@ -374,6 +399,7 @@ reportEmissions <- function(gdx, level = "regglo", storageWood = TRUE, legacyEmi
       degradation         = degradation,
       regrowth            = regrowth,
       regrowth_aff        = regrowth_aff,
+      regrowthAbandoned   = regrowthAbandoned,
       harvest             = harvest,
       som                 = som,
       som_pos             = som_pos,
@@ -398,6 +424,8 @@ reportEmissions <- function(gdx, level = "regglo", storageWood = TRUE, legacyEmi
       residual_neg        = residual_neg,
       emisWoodNet         = emisWoodNet,
       emisWoodInflow      = emisWoodInflow,
+      emisIrInflow        = emisIrInflow,
+      emisIrOutflow       = emisIrOutflow,
       emisWoodOutflow     = emisWoodOutflow,
       emisBuildingNet     = emisBuildingNet,
       emisBuildingInflow  = emisBuildingInflow,
@@ -557,6 +585,8 @@ reportEmissions <- function(gdx, level = "regglo", storageWood = TRUE, legacyEmi
   # Yearly CO2 emissions
 
   yearlyCO2 <- .calcCO2(.lowpass = 0, .cumulative = FALSE)
+  signSplits <- grep("_(pos|neg)$", names(yearlyCO2), value = TRUE)
+  yearlyCO2[signSplits] <- lapply(yearlyCO2[signSplits], .sumRegions)
 
   if ("other" %in% getNames(yearlyCO2$regrowth)) {
     otherSet <- "other"
@@ -655,10 +685,14 @@ reportEmissions <- function(gdx, level = "regglo", storageWood = TRUE, legacyEmi
         # Carbon released from and stored in HWP
         setNames(emisWoodNet + emisBuildingNet,           "Emissions|CO2|Land|Land-use Change|+|Timber (Mt CO2/yr)"),
         setNames(emisWoodInflow + emisBuildingInflow,     "Emissions|CO2|Land|Land-use Change|Timber|+|Storage in HWP (Mt CO2/yr)"),
-        setNames(emisWoodInflow,                          "Emissions|CO2|Land|Land-use Change|Timber|Storage in HWP|+|Industrial Roundwood (Mt CO2/yr)"),
+        setNames(emisIrInflow[, , "sawlogs_inflow"],      "Emissions|CO2|Land|Land-use Change|Timber|Storage in HWP|+|Sawlogs and Veneer Logs (Mt CO2/yr)"),
+        setNames(emisIrInflow[, , "pulpwood_inflow"],     "Emissions|CO2|Land|Land-use Change|Timber|Storage in HWP|+|Pulpwood (Mt CO2/yr)"),
+        setNames(emisIrInflow[, , "otherIndRoundwood_inflow"], "Emissions|CO2|Land|Land-use Change|Timber|Storage in HWP|+|Other Industrial Roundwood (Mt CO2/yr)"),
         setNames(emisBuildingInflow,                      "Emissions|CO2|Land|Land-use Change|Timber|Storage in HWP|+|Buildings (Mt CO2/yr)"),
         setNames(emisWoodOutflow + emisBuildingOutflow,   "Emissions|CO2|Land|Land-use Change|Timber|+|Release from HWP (Mt CO2/yr)"),
-        setNames(emisWoodOutflow,                         "Emissions|CO2|Land|Land-use Change|Timber|Release from HWP|+|Industrial Roundwood (Mt CO2/yr)"),
+        setNames(emisIrOutflow[, , "sawlogs_outflow"],    "Emissions|CO2|Land|Land-use Change|Timber|Release from HWP|+|Sawlogs and Veneer Logs (Mt CO2/yr)"),
+        setNames(emisIrOutflow[, , "pulpwood_outflow"],   "Emissions|CO2|Land|Land-use Change|Timber|Release from HWP|+|Pulpwood (Mt CO2/yr)"),
+        setNames(emisIrOutflow[, , "otherIndRoundwood_outflow"], "Emissions|CO2|Land|Land-use Change|Timber|Release from HWP|+|Other Industrial Roundwood (Mt CO2/yr)"),
         setNames(emisBuildingOutflow,                     "Emissions|CO2|Land|Land-use Change|Timber|Release from HWP|+|Buildings (Mt CO2/yr)")
     ))
 
@@ -679,6 +713,24 @@ reportEmissions <- function(gdx, level = "regglo", storageWood = TRUE, legacyEmi
   if (legacyEmis) {
     emissionsReport <- with(yearlyCO2, mbind(emissionsReport,
       setNames(eLanduseChange - legacyNet, "Emissions|CO2|Land|Land-use Change|Excl Legacy clearing (Mt CO2/yr)")))
+  }
+
+  # Children of the Secondary Forest and Other Land regrowth by origin and land type; the carbon moved at
+  # maturation from young secondary forest leaves Other Land and enters Secondary Forest|+|Abandoned Land.
+  prefix <- "Emissions|CO2|Land|Land-use Change|Regrowth|"
+  if (!is.null(yearlyCO2$regrowthAbandoned)) {
+    regrowthSecdforest <- dimSums(yearlyCO2$regrowth[, , "secdforest"], dim = 3)
+    emissionsReport <- mbind(emissionsReport,
+      setNames(yearlyCO2$regrowthAbandoned, paste0(prefix, "Secondary Forest|+|Abandoned Land (Mt CO2/yr)")),
+      setNames(regrowthSecdforest - yearlyCO2$regrowthAbandoned,
+               paste0(prefix, "Secondary Forest|+|Other (Mt CO2/yr)")))
+  }
+  if (all(c("other_othernat", "other_youngsecdf") %in% getItems(yearlyCO2$regrowth, dim = "land"))) {
+    emissionsReport <- mbind(emissionsReport,
+      setNames(dimSums(yearlyCO2$regrowth[, , "other_youngsecdf"], dim = 3),
+               paste0(prefix, "Other Land|+|Young Secondary Forest (Mt CO2/yr)")),
+      setNames(dimSums(yearlyCO2$regrowth[, , "other_othernat"], dim = 3),
+               paste0(prefix, "Other Land|+|Other Natural Land (Mt CO2/yr)")))
   }
 
   # Other planted forest is an optional forestry pool: when the gdx separates it from timber
@@ -716,39 +768,6 @@ reportEmissions <- function(gdx, level = "regglo", storageWood = TRUE, legacyEmi
   if (any(abs(checkEmis) > 1e-03, na.rm = TRUE)) {
       warning("CO2 emission sub-categories do not add up to total")
   }
-
-  # Gross Positive (gross source) and Gross Negative (gross sink) of the LUC-CO2 flux, as non-additive memos:
-  # each is an INDEPENDENT sum of its signed process children, mirroring the REMIND co2luc Pos/Neg split. Keeping
-  # them independent (rather than deriving Positive = net - Negative) makes Gross Positive + Gross Negative = net
-  # a real consistency check - a child added to the report but left unclassified breaks it, so the inconsistency
-  # is caught in magpie4 (see the Gross-partition test) instead of only surfacing downstream in REMIND. Matches
-  # the ScenarioMIP Gross Emissions / Gross Removals (Land-use Change part).
-  grossPosVars <- c("Emissions|CO2|Land|Land-use Change|+|Deforestation (Mt CO2/yr)",
-                    "Emissions|CO2|Land|Land-use Change|+|Forest degradation (Mt CO2/yr)",
-                    "Emissions|CO2|Land|Land-use Change|+|Other land conversion (Mt CO2/yr)",
-                    "Emissions|CO2|Land|Land-use Change|+|Wood Harvest (Mt CO2/yr)",
-                    "Emissions|CO2|Land|Land-use Change|Peatland|+|Positive (Mt CO2/yr)",
-                    "Emissions|CO2|Land|Land-use Change|Residual|+|Positive (Mt CO2/yr)",
-                    "Emissions|CO2|Land|Land-use Change|Soil|++|Emissions (Mt CO2/yr)",
-                    "Emissions|CO2|Land|Land-use Change|Timber|+|Release from HWP (Mt CO2/yr)",
-                    "Emissions|CO2|Land|Land-use Change|Legacy clearing|+|Release (Mt CO2/yr)")
-  grossNegVars <- c("Emissions|CO2|Land|Land-use Change|+|Regrowth (Mt CO2/yr)",
-                    "Emissions|CO2|Land|Land-use Change|Peatland|+|Negative (Mt CO2/yr)",
-                    "Emissions|CO2|Land|Land-use Change|Residual|+|Negative (Mt CO2/yr)",
-                    "Emissions|CO2|Land|Land-use Change|Soil|++|Withdrawals (Mt CO2/yr)",
-                    "Emissions|CO2|Land|Land-use Change|Timber|+|Storage in HWP (Mt CO2/yr)",
-                    "Emissions|CO2|Land|Land-use Change|Legacy clearing|+|Storage (Mt CO2/yr)")
-  grossPos <- dimSums(emissionsReport[, , grossPosVars], dim = 3)
-  grossNeg <- dimSums(emissionsReport[, , grossNegVars], dim = 3)
-  # consistency check (like checkEmis above): the source + sink children must partition the net LUC flux
-  grossCheck <- emissionsReport[, , "Emissions|CO2|Land|+|Land-use Change (Mt CO2/yr)"] -
-    dimSums(emissionsReport[, , c(grossPosVars, grossNegVars)], dim = 3)
-  if (any(abs(grossCheck) > 1e-03, na.rm = TRUE)) {
-    warning("Gross Positive and Gross Negative do not add up to net Land-use Change")
-  }
-  emissionsReport <- mbind(emissionsReport,
-    setNames(grossPos, "Emissions|CO2|Land|Land-use Change|Gross Positive (Mt CO2/yr)"),
-    setNames(grossNeg, "Emissions|CO2|Land|Land-use Change|Gross Negative (Mt CO2/yr)"))
 
   # nolint end
 
@@ -838,6 +857,8 @@ reportEmissions <- function(gdx, level = "regglo", storageWood = TRUE, legacyEmi
   # Cumulative CO2 emissions, lowpass = 0
 
   cumulativeCO2 <- .calcCO2(.lowpass = 0, .cumulative = TRUE)
+  # cumulative sign splits integrate the split fluxes over time (not a split of the cumulative net)
+  cumulativeCO2[signSplits] <- lapply(yearlyCO2[signSplits], .cumulate)
 
   if ("other" %in% getNames(cumulativeCO2$regrowth)) {
     otherSet <- "other"
@@ -945,10 +966,14 @@ reportEmissions <- function(gdx, level = "regglo", storageWood = TRUE, legacyEmi
       # Carbon released from and stored in HWP
       setNames(emisWoodNet + emisBuildingNet,           "Emissions|CO2|Land|Cumulative|Land-use Change|+|Timber (Gt CO2)"),
       setNames(emisWoodInflow + emisBuildingInflow,     "Emissions|CO2|Land|Cumulative|Land-use Change|Timber|+|Storage in HWP (Gt CO2)"),
-      setNames(emisWoodInflow,                          "Emissions|CO2|Land|Cumulative|Land-use Change|Timber|Storage in HWP|+|Industrial Roundwood (Gt CO2)"),
+      setNames(emisIrInflow[, , "sawlogs_inflow"],      "Emissions|CO2|Land|Cumulative|Land-use Change|Timber|Storage in HWP|+|Sawlogs and Veneer Logs (Gt CO2)"),
+      setNames(emisIrInflow[, , "pulpwood_inflow"],     "Emissions|CO2|Land|Cumulative|Land-use Change|Timber|Storage in HWP|+|Pulpwood (Gt CO2)"),
+      setNames(emisIrInflow[, , "otherIndRoundwood_inflow"], "Emissions|CO2|Land|Cumulative|Land-use Change|Timber|Storage in HWP|+|Other Industrial Roundwood (Gt CO2)"),
       setNames(emisBuildingInflow,                      "Emissions|CO2|Land|Cumulative|Land-use Change|Timber|Storage in HWP|+|Buildings (Gt CO2)"),
       setNames(emisWoodOutflow + emisBuildingOutflow,   "Emissions|CO2|Land|Cumulative|Land-use Change|Timber|+|Release from HWP (Gt CO2)"),
-      setNames(emisWoodOutflow,                         "Emissions|CO2|Land|Cumulative|Land-use Change|Timber|Release from HWP|+|Industrial Roundwood (Gt CO2)"),
+      setNames(emisIrOutflow[, , "sawlogs_outflow"],    "Emissions|CO2|Land|Cumulative|Land-use Change|Timber|Release from HWP|+|Sawlogs and Veneer Logs (Gt CO2)"),
+      setNames(emisIrOutflow[, , "pulpwood_outflow"],   "Emissions|CO2|Land|Cumulative|Land-use Change|Timber|Release from HWP|+|Pulpwood (Gt CO2)"),
+      setNames(emisIrOutflow[, , "otherIndRoundwood_outflow"], "Emissions|CO2|Land|Cumulative|Land-use Change|Timber|Release from HWP|+|Other Industrial Roundwood (Gt CO2)"),
       setNames(emisBuildingOutflow,                     "Emissions|CO2|Land|Cumulative|Land-use Change|Timber|Release from HWP|+|Buildings (Gt CO2)")
     ))
 
@@ -1001,34 +1026,6 @@ reportEmissions <- function(gdx, level = "regglo", storageWood = TRUE, legacyEmi
   if (any(abs(checkEmis) > 1e-03, na.rm = TRUE)) {
     warning("CO2 emission sub-categories do not add up to total")
   }
-
-  # Cumulative counterpart of the yearly Gross Positive / Gross Negative - independent source/sink sums (see the
-  # yearly block). Cumulative Deforestation already folds in Forest degradation, so it is not listed separately.
-  grossPosVarsCum <- c("Emissions|CO2|Land|Cumulative|Land-use Change|+|Deforestation (Gt CO2)",
-                       "Emissions|CO2|Land|Cumulative|Land-use Change|+|Other land conversion (Gt CO2)",
-                       "Emissions|CO2|Land|Cumulative|Land-use Change|+|Wood Harvest (Gt CO2)",
-                       "Emissions|CO2|Land|Cumulative|Land-use Change|Peatland|+|Positive (Gt CO2)",
-                       "Emissions|CO2|Land|Cumulative|Land-use Change|Residual|+|Positive (Gt CO2)",
-                       "Emissions|CO2|Land|Cumulative|Land-use Change|Soil|++|Emissions (Gt CO2)",
-                       "Emissions|CO2|Land|Cumulative|Land-use Change|Timber|+|Release from HWP (Gt CO2)",
-                       "Emissions|CO2|Land|Cumulative|Land-use Change|Legacy clearing|+|Release (Gt CO2)")
-  grossNegVarsCum <- c("Emissions|CO2|Land|Cumulative|Land-use Change|+|Regrowth (Gt CO2)",
-                       "Emissions|CO2|Land|Cumulative|Land-use Change|Peatland|+|Negative (Gt CO2)",
-                       "Emissions|CO2|Land|Cumulative|Land-use Change|Residual|+|Negative (Gt CO2)",
-                       "Emissions|CO2|Land|Cumulative|Land-use Change|Soil|++|Withdrawals (Gt CO2)",
-                       "Emissions|CO2|Land|Cumulative|Land-use Change|Timber|+|Storage in HWP (Gt CO2)",
-                       "Emissions|CO2|Land|Cumulative|Land-use Change|Legacy clearing|+|Storage (Gt CO2)")
-  grossPosCum <- dimSums(emissionsReport[, , grossPosVarsCum], dim = 3)
-  grossNegCum <- dimSums(emissionsReport[, , grossNegVarsCum], dim = 3)
-  # consistency check (like checkEmis above): the source + sink children must partition the net LUC flux
-  grossCheckCum <- emissionsReport[, , "Emissions|CO2|Land|Cumulative|+|Land-use Change (Gt CO2)"] -
-    dimSums(emissionsReport[, , c(grossPosVarsCum, grossNegVarsCum)], dim = 3)
-  if (any(abs(grossCheckCum) > 1e-03, na.rm = TRUE)) {
-    warning("Gross Positive and Gross Negative do not add up to net Land-use Change")
-  }
-  emissionsReport <- mbind(emissionsReport,
-    setNames(grossPosCum, "Emissions|CO2|Land|Cumulative|Land-use Change|Gross Positive (Gt CO2)"),
-    setNames(grossNegCum, "Emissions|CO2|Land|Cumulative|Land-use Change|Gross Negative (Gt CO2)"))
 
   # nolint end
 

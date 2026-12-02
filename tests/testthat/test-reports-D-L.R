@@ -61,33 +61,116 @@ test_that("reportEmissions legacy yearly integrates to the cumulative series", {
 })
 
 
-test_that("reportEmissions Gross Positive/Negative partition the net LUC flux", {
+test_that("reportEmissions splits secondary forest and other land regrowth by origin", {
   run_only_if_full_tests_requested()
-  # Gross Positive/Negative are INDEPENDENT sums of the source/sink children (mirroring the REMIND co2luc
-  # Pos/Neg split), so their sum reproduces the net Land-use Change flux only when every signed child is
-  # classified. A child added to the report but not grouped here breaks it - catching the inconsistency in
-  # magpie4, not only downstream in the REMIND coupling. Positive stays a source, Negative a sink.
-  vv <- function(x, v) as.vector(x[, , paste0("Emissions|CO2|Land|", v)])
-  cases <- list(
-    list(p = "Land-use Change|Gross Positive (Mt CO2/yr)",
-         n = "Land-use Change|Gross Negative (Mt CO2/yr)",
-         t = "+|Land-use Change (Mt CO2/yr)", tol = 1e-3),
-    list(p = "Cumulative|Land-use Change|Gross Positive (Gt CO2)",
-         n = "Cumulative|Land-use Change|Gross Negative (Gt CO2)",
-         t = "Cumulative|+|Land-use Change (Gt CO2)", tol = 1e-6)
-  )
+  gdx <- fullDataGdxPath("magpie-default")
+  skip_if_not(file.exists(gdx), "gdx file not available")
+  x <- reportEmissions(gdx)
+  prefix <- "Emissions|CO2|Land|Land-use Change|Regrowth|"
+  children <- list("Secondary Forest" = c("Abandoned Land", "Other"),
+                   "Other Land" = c("Young Secondary Forest", "Other Natural Land"))
+  for (parent in names(children)) {
+    childVars <- paste0(prefix, parent, "|+|", children[[parent]], " (Mt CO2/yr)")
+    expect_true(all(childVars %in% getNames(x)))
+    expect_lt(max(abs(x[, , paste0(prefix, "+|", parent, " (Mt CO2/yr)")] - dimSums(x[, , childVars], dim = 3)),
+                  na.rm = TRUE), 1e-6)
+  }
+  # regrowth on abandoned land: the carbon moved at maturation cancels in the sum, which is never a net source
+  abandoned <- x[, , paste0(prefix, "Secondary Forest|+|Abandoned Land (Mt CO2/yr)")] +
+    x[, , paste0(prefix, "Other Land|+|Young Secondary Forest (Mt CO2/yr)")]
+  expect_lt(max(abandoned, na.rm = TRUE), 1e-6)
+})
+
+
+test_that("reportEmissions wood product pools add up to storage and release in HWP", {
+  run_only_if_full_tests_requested()
+  gdx <- fullDataGdxPath("magpie-default")
+  skip_if_not(file.exists(gdx), "gdx file not available")
+  pools <- c("Sawlogs and Veneer Logs", "Pulpwood", "Other Industrial Roundwood", "Buildings")
+  for (storageWood in c(TRUE, FALSE)) {
+    x <- reportEmissions(gdx, storageWood = storageWood)
+    for (flow in c("Storage in HWP", "Release from HWP")) {
+      for (prefix in c("Emissions|CO2|Land|Land-use Change|Timber|",
+                       "Emissions|CO2|Land|Cumulative|Land-use Change|Timber|")) {
+        unit <- if (grepl("Cumulative", prefix, fixed = TRUE)) " (Gt CO2)" else " (Mt CO2/yr)"
+        parent <- x[, , paste0(prefix, "+|", flow, unit)]
+        children <- x[, , paste0(prefix, flow, "|+|", pools, unit)]
+        expect_lt(max(abs(parent - dimSums(children, dim = 3)), na.rm = TRUE), 1e-6)
+        if (!storageWood) {
+          expect_lt(max(abs(children), na.rm = TRUE), 1e-9)
+        }
+      }
+    }
+  }
+  # the yearly pools integrate to the cumulative ones
+  x <- reportEmissions(gdx)
+  region <- if ("GLO" %in% getItems(x, dim = 1)) "GLO" else getItems(x, dim = 1)[1]
+  timestep <- as.numeric(m_yeardiff(gdx)[, getYears(x), ])
+  for (child in paste0(rep(c("Storage in HWP", "Release from HWP"), each = 4), "|+|", pools)) {
+    yearly <- as.numeric(x[region, , paste0("Emissions|CO2|Land|Land-use Change|Timber|", child, " (Mt CO2/yr)")])
+    cumulative <- as.numeric(x[region, , paste0("Emissions|CO2|Land|Cumulative|Land-use Change|Timber|", child,
+                                                " (Gt CO2)")])
+    yearly[1] <- 0
+    expect_lt(max(abs(cumsum(yearly * timestep) / 1000 - cumulative)), 1e-6)
+  }
+})
+
+
+test_that("reportEmissions children add up to the common-definitions identity", {
+  run_only_if_full_tests_requested()
+  # Emissions|CO2|AFOLU = Gross Emissions|CO2|AFOLU - Carbon Removal + Net Carbon Cycling|AFOLU, see
+  # https://github.com/IAMconsortium/common-definitions/blob/e7111de/definitions/variable/emissions/emissions.yaml#L57
+  # children grouped as in piamInterfaces mapping_ScenarioMIP.csv (MAgPIE sign: removals negative)
   for (legacy in c(TRUE, FALSE)) {
     x <- expectValidReport(expectReportSucceeds(reportEmissions, legacyEmis = legacy))
-    for (cs in cases) {
-      pos <- vv(x, cs$p)
-      neg <- vv(x, cs$n)
-      net <- vv(x, cs$t)
-      # sum of the two gross halves reproduces the net flux
-      expect_lt(max(abs(pos + neg - net), na.rm = TRUE), cs$tol)
-      # gross source is non-negative, gross sink is non-positive
-      expect_gte(min(pos, na.rm = TRUE), -cs$tol)
-      expect_lte(max(neg, na.rm = TRUE), cs$tol)
+    .sum <- function(vars) {
+      dimSums(x[, , paste0("Emissions|CO2|Land|Land-use Change|", vars, " (Mt CO2/yr)")], dim = 3)
     }
+    grossEmissions <- .sum(c("+|Deforestation", "Forest degradation|+|Primary forests", "+|Other land conversion",
+                             "Peatland|+|Positive", "Soil|Land Conversion|+|Emissions",
+                             "Soil|Soil Carbon Management|+|Emissions", "+|Legacy clearing"))
+    carbonRemoval <- .sum(c("Regrowth|+|CO2-price AR", "Regrowth|+|NPI_NDC AR", "Regrowth|+|Cropland Tree Cover",
+                            "Soil|Soil Carbon Management|+|Withdrawals", "Peatland|+|Negative",
+                            "Timber|Storage in HWP|+|Buildings", "Timber|Storage in HWP|+|Sawlogs and Veneer Logs",
+                            "Regrowth|Secondary Forest|+|Abandoned Land",
+                            "Regrowth|Other Land|+|Young Secondary Forest"))
+    netCarbonCycling <- .sum(c("+|Wood Harvest", "Timber|+|Release from HWP", "Timber|Storage in HWP|+|Pulpwood",
+                               "Timber|Storage in HWP|+|Other Industrial Roundwood",
+                               "Regrowth|Secondary Forest|+|Other",
+                               "Regrowth|+|Timber Plantations", "Regrowth|+|Other Planted Forest",
+                               "Forest degradation|+|Secondary forests", "Regrowth|Other Land|+|Other Natural Land",
+                               "Soil|+|Cropland management", "Soil|Land Conversion|+|Withdrawals", "+|Residual"))
+    net <- x[, , "Emissions|CO2|Land|+|Land-use Change (Mt CO2/yr)"]
+    expect_lt(max(abs(grossEmissions + carbonRemoval + netCarbonCycling - net), na.rm = TRUE), 1e-6)
+    expect_gte(min(grossEmissions, na.rm = TRUE), -1e-6)
+    expect_lte(max(carbonRemoval, na.rm = TRUE), 1e-6)
+  }
+})
+
+
+test_that("reportEmissions sign splits add up over regions and integrate to their cumulative values", {
+  run_only_if_full_tests_requested()
+  # Sign splits are taken per region on the fluxes (Mt CO2/yr): World is the sum of the regions, and each
+  # cumulative half integrates the split flux over time
+  gdx <- fullDataGdxPath("magpie-default")
+  skip_if_not(file.exists(gdx), "gdx file not available")
+  x <- reportEmissions(gdx)
+  timestep <- as.numeric(m_yeardiff(gdx)[, getYears(x), ])
+  for (child in c("Soil|++|Emissions", "Soil|++|Withdrawals",
+                  "Soil|Land Conversion|+|Emissions", "Soil|Land Conversion|+|Withdrawals",
+                  "Soil|Cropland management|+|Emissions", "Soil|Cropland management|+|Withdrawals",
+                  "Soil|Soil Carbon Management|+|Emissions", "Soil|Soil Carbon Management|+|Withdrawals",
+                  "Residual|+|Positive", "Residual|+|Negative", "Peatland|+|Positive", "Peatland|+|Negative")) {
+    # cropland management is "+" for the flux and "++" for the cumulative value
+    childCumulative <- sub("Cropland management|+|", "Cropland management|++|", child, fixed = TRUE)
+    flux <- as.array(x[, , paste0("Emissions|CO2|Land|Land-use Change|", child, " (Mt CO2/yr)")])[, , 1]
+    cumulative <- as.array(x[, , paste0("Emissions|CO2|Land|Cumulative|Land-use Change|", childCumulative,
+                                        " (Gt CO2)")])[, , 1]
+    flux[, 1] <- 0
+    regions <- setdiff(rownames(flux), "GLO")
+    expect_lt(max(abs(flux["GLO", ] - colSums(flux[regions, ]))), 1e-6, label = child)
+    expect_lt(max(abs(t(apply(sweep(flux, 2, timestep, "*"), 1, cumsum)) / 1000 - cumulative)), 1e-6,
+              label = child)
   }
 })
 
