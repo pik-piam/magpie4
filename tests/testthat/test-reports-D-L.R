@@ -61,6 +61,27 @@ test_that("reportEmissions legacy yearly integrates to the cumulative series", {
 })
 
 
+test_that("reportEmissions splits secondary forest and other land regrowth by origin", {
+  run_only_if_full_tests_requested()
+  gdx <- fullDataGdxPath("magpie-default")
+  skip_if_not(file.exists(gdx), "gdx file not available")
+  x <- reportEmissions(gdx)
+  prefix <- "Emissions|CO2|Land|Land-use Change|Regrowth|"
+  children <- list("Secondary Forest" = c("Abandoned Land", "Other"),
+                   "Other Land" = c("Young Secondary Forest", "Other Natural Land"))
+  for (parent in names(children)) {
+    childVars <- paste0(prefix, parent, "|+|", children[[parent]], " (Mt CO2/yr)")
+    expect_true(all(childVars %in% getNames(x)))
+    expect_lt(max(abs(x[, , paste0(prefix, "+|", parent, " (Mt CO2/yr)")] - dimSums(x[, , childVars], dim = 3)),
+                  na.rm = TRUE), 1e-6)
+  }
+  # regrowth on abandoned land: the carbon moved at maturation cancels in the sum, which is never a net source
+  abandoned <- x[, , paste0(prefix, "Secondary Forest|+|Abandoned Land (Mt CO2/yr)")] +
+    x[, , paste0(prefix, "Other Land|+|Young Secondary Forest (Mt CO2/yr)")]
+  expect_lt(max(abandoned, na.rm = TRUE), 1e-6)
+})
+
+
 test_that("reportEmissions wood product pools add up to storage and release in HWP", {
   run_only_if_full_tests_requested()
   gdx <- fullDataGdxPath("magpie-default")
@@ -114,11 +135,14 @@ test_that("reportEmissions children add up to the common-definitions identity", 
                             "Soil|Land Conversion|Withdrawals|+|NPI_NDC AR",
                             "Soil|Cropland management|Treecover|+|Withdrawals",
                             "Soil|Soil Carbon Management|+|Withdrawals", "Peatland|+|Negative",
-                            "Timber|Storage in HWP|+|Buildings", "Timber|Storage in HWP|+|Sawlogs and Veneer Logs"))
+                            "Timber|Storage in HWP|+|Buildings", "Timber|Storage in HWP|+|Sawlogs and Veneer Logs",
+                            "Regrowth|Secondary Forest|+|Abandoned Land",
+                            "Regrowth|Other Land|+|Young Secondary Forest"))
     netCarbonCycling <- .sum(c("+|Wood Harvest", "Timber|+|Release from HWP", "Timber|Storage in HWP|+|Pulpwood",
-                               "Timber|Storage in HWP|+|Other Industrial Roundwood", "Regrowth|+|Secondary Forest",
+                               "Timber|Storage in HWP|+|Other Industrial Roundwood",
+                               "Regrowth|Secondary Forest|+|Other",
                                "Regrowth|+|Timber Plantations", "Regrowth|+|Other Planted Forest",
-                               "Forest degradation|+|Secondary forests", "Regrowth|+|Other Land",
+                               "Forest degradation|+|Secondary forests", "Regrowth|Other Land|+|Other Natural Land",
                                "Soil|Cropland management|++|Other than treecover",
                                "Soil|Land Conversion|Withdrawals|+|Other", "+|Residual"))
     net <- x[, , "Emissions|CO2|Land|+|Land-use Change (Mt CO2/yr)"]
