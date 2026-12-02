@@ -43,8 +43,8 @@ reports MAgPIE demand for timber.
    Timber|Volumetric|Production|Roundwood|Source|+|Harvest residues \tab Mm3/yr \tab Wood from harvest residues \cr
    Timber|Volumetric|Production|Roundwood|Thinning|+|Secondary forest \tab Mm3/yr \tab Thinning wood \cr
    Timber|Volumetric|Production|Roundwood|Thinning|+|Other planted forest \tab Mm3/yr \tab Thinning wood \cr
-   Timber|Volumetric|Production|Roundwood|Sawlog-grade|+|Natural vegetation \tab Mm3/yr \tab Sawlog-grade wood \cr
-   Timber|Volumetric|Production|Roundwood|Sawlog-grade|+|Planted forest \tab Mm3/yr \tab Sawlog-grade wood \cr
+   Timber|Volumetric|Production|Roundwood|Sawlog-grade|+|Natural vegetation \tab Mm3/yr \tab Sawlog-grade harvest \cr
+   Timber|Volumetric|Production|Roundwood|Sawlog-grade|+|Planted forest \tab Mm3/yr \tab Sawlog-grade harvest \cr
 }
 }
 

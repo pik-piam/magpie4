@@ -38,8 +38,8 @@
 #' Timber\|Volumetric\|Production\|Roundwood\|Source\|+\|Harvest residues | Mm3/yr | Wood from harvest residues
 #' Timber\|Volumetric\|Production\|Roundwood\|Thinning\|+\|Secondary forest | Mm3/yr | Thinning wood
 #' Timber\|Volumetric\|Production\|Roundwood\|Thinning\|+\|Other planted forest | Mm3/yr | Thinning wood
-#' Timber\|Volumetric\|Production\|Roundwood\|Sawlog-grade\|+\|Natural vegetation | Mm3/yr | Sawlog-grade wood
-#' Timber\|Volumetric\|Production\|Roundwood\|Sawlog-grade\|+\|Planted forest | Mm3/yr | Sawlog-grade wood
+#' Timber\|Volumetric\|Production\|Roundwood\|Sawlog-grade\|+\|Natural vegetation | Mm3/yr | Sawlog-grade harvest
+#' Timber\|Volumetric\|Production\|Roundwood\|Sawlog-grade\|+\|Planted forest | Mm3/yr | Sawlog-grade harvest
 #'
 #' @section Timber trade variables:
 #' Name | Unit | Meta
@@ -119,10 +119,23 @@ reportTimber <- function(gdx, level = "regglo") {
       logging <- toVol(logArea * logStem[, getYears(logArea), ] / periods,
                        "Timber|Volumetric|Production|Roundwood|Selective logging")
     }
+    # the sawlog variables have only upper bounds and are degenerate where the sawlog floor is slack,
+    # so report the bound: level plus the smaller slack of the two upper-bound rows (level only in older gdx files)
+    sawlogMax <- function(variable, rowNames) {
+      sawlogLevel <- readGDX(gdx, variable, select = selectLevel, react = "silent")
+      boundRows <- lapply(rowNames, function(row) readGDX(gdx, row, react = "silent"))
+      if (is.null(sawlogLevel) || any(vapply(boundRows, is.null, logical(1)))) {
+        return(sawlogLevel)
+      }
+      rowSlack <- lapply(boundRows, function(row) collapseNames(row[, , "upper"]) - collapseNames(row[, , "level"]))
+      headroom <- pmin(rowSlack[[1]], rowSlack[[2]])
+      headroom[!is.finite(headroom) | headroom < 0] <- 0
+      collapseNames(sawlogLevel) + headroom
+    }
     sawlogPrefix <- "Timber|Volumetric|Production|Roundwood|Sawlog-grade|+|"
-    sawlog <- bind(toVol(readGDX(gdx, "ov_prod_sawlog_natveg", select = selectLevel, react = "silent"),
+    sawlog <- bind(toVol(sawlogMax("ov_prod_sawlog_natveg", c("oq35_prod_sawlog", "oq35_sawlog_wood")),
                          paste0(sawlogPrefix, "Natural vegetation")),
-                   toVol(readGDX(gdx, "ov_prod_sawlog_forestry", select = selectLevel, react = "silent"),
+                   toVol(sawlogMax("ov_prod_sawlog_forestry", c("oq32_prod_sawlog", "oq32_sawlog_wood")),
                          paste0(sawlogPrefix, "Planted forest")))
 
     netTrade <- collapseNames(a[, , "Net-Trade"])
