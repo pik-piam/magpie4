@@ -63,6 +63,10 @@ S_LAND, NOT this managed-land quantity, so do not benchmark net Land against it.
    Emissions|CO2|Land|Land-use Change|Regrowth|+|Secondary Forest \tab Mt CO2/yr \tab CO2 removals from secondary forest regrowth \cr
    Emissions|CO2|Land|Land-use Change|Regrowth|+|Cropland Tree Cover \tab Mt CO2/yr \tab CO2 removals from trees on cropland \cr
    Emissions|CO2|Land|Land-use Change|Regrowth|+|Other Land \tab Mt CO2/yr \tab Net CO2 flux from regrowth on other land (can be positive, e.g. when young secondary forest moves to secondary forest) \cr
+   Emissions|CO2|Land|Land-use Change|Regrowth|Secondary Forest|+|Abandoned Land \tab Mt CO2/yr \tab CO2 removals in secondary forest on land abandoned since 1995, which moved over from young secondary forest at 20 tC/ha (see \code{\link{secdforestNaturalOrigin}}); includes the carbon moved in at that step \cr
+   Emissions|CO2|Land|Land-use Change|Regrowth|Secondary Forest|+|Other \tab Mt CO2/yr \tab CO2 removals in all other secondary forest (stock of 1995, regrowth after wood harvest, after shifting cultivation and after restoration) \cr
+   Emissions|CO2|Land|Land-use Change|Regrowth|Other Land|+|Young Secondary Forest \tab Mt CO2/yr \tab CO2 removals in young secondary forest on abandoned land, below the 20 tC/ha forest threshold and still counted as other land; net of the carbon moved out to secondary forest \cr
+   Emissions|CO2|Land|Land-use Change|Regrowth|Other Land|+|Other Natural Land \tab Mt CO2/yr \tab CO2 removals in other natural land, i.e. regrowth toward non-forest vegetation \cr
    Emissions|CO2|Land|Land-use Change|+|Peatland \tab Mt CO2/yr \tab Net CO2 flux from managed peatlands \cr
    Emissions|CO2|Land|Land-use Change|Peatland|+|Positive \tab Mt CO2/yr \tab CO2 emissions from drained peatlands \cr
    Emissions|CO2|Land|Land-use Change|Peatland|+|Negative \tab Mt CO2/yr \tab CO2 removals from rewetted peatlands \cr
@@ -80,6 +84,8 @@ S_LAND, NOT this managed-land quantity, so do not benchmark net Land against it.
    Emissions|CO2|Land|Land-use Change|Wood Harvest|+|Other Land \tab Mt CO2/yr \tab CO2 emissions from harvest on other land \cr
    Emissions|CO2|Land|Land-use Change|+|Timber \tab Mt CO2/yr \tab Net CO2 flux from harvested wood products (storage minus release) \cr
    Emissions|CO2|Land|Land-use Change|Timber|+|Storage in HWP \tab Mt CO2/yr \tab CO2 stored in harvested wood products (negative values) \cr
+   Emissions|CO2|Land|Land-use Change|Timber|Storage in HWP|+|Sawlogs and Veneer Logs \tab Mt CO2/yr \tab CO2 stored in products from sawlogs and veneer logs (half-life 30 years); Pulpwood (2 years) and Other Industrial Roundwood (20 years) analogous, all three without building wood \cr
+   Emissions|CO2|Land|Land-use Change|Timber|Storage in HWP|+|Buildings \tab Mt CO2/yr \tab CO2 stored in construction wood (half-life 60 years), taken out of the industrial roundwood classes; children of Release from HWP analogous \cr
    Emissions|CO2|Land|Land-use Change|Timber|+|Release from HWP \tab Mt CO2/yr \tab CO2 released from decay of harvested wood products \cr
    Emissions|CO2|Land|Land-use Change|+|Legacy clearing \tab Mt CO2/yr \tab REPORTING REFRAME: net correction spreading the instantaneous aboveground clearing pulse (deforestation + other-land conversion) over a slash/deadwood decay tail, mirroring the HWP convolution. Added on top of the raw Deforestation/Other-land-conversion lines, which stay at 100 percent instantaneous. Always reported; exactly zero when legacyEmis=FALSE. \cr
    Emissions|CO2|Land|Land-use Change|Legacy clearing|+|Storage \tab Mt CO2/yr \tab Clearing carbon deferred into the slash/deadwood pool this year (strictly <= 0, a withdrawal from the instantaneous flux). Always reported; zero when legacyEmis=FALSE. \cr
