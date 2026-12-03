@@ -79,7 +79,7 @@ CostsWithoutIncentives <- function(gdx, file = NULL, level = "regglo") {
 
   # peatland costs without slack are in v58_peatland_cost in realization "on"
   peatlandCosts <- readLevel("ov58_peatland_cost")
-  # v58_peatland_cost does not exist in realization "v2"
+  # later realizations have no v58_peatland_cost, only the interface vm_peatland_cost
   if (is.null(peatlandCosts)) peatlandCosts <- readLevel("ov_peatland_cost")
   totCosts <- add_columns(totCosts, addnm = "Peatland", dim = 3.1, fill = 0)
 
