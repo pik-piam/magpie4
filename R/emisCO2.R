@@ -275,7 +275,7 @@ emisCO2 <- function(gdx, file = NULL, level = "cell", unit = "gas",
 
             diff <- density
             diff[, , ] <- 0
-            for (t in seq_len(nyears(density))[-1]) {
+            for (t in 2:nyears(density)) {
                 diff[, t, ] <- setYears(density[, t - 1, ], getYears(density[, t, ])) - density[, t, ]
             }
 
@@ -342,7 +342,7 @@ emisCO2 <- function(gdx, file = NULL, level = "cell", unit = "gas",
             tDiffNat[, , ] <- 0
             tDiffGap <- gapVeg
             tDiffGap[, , ] <- 0
-            for (i in seq_len(nyears(natRaw))[-1]) {
+            for (i in 2:nyears(natRaw)) {
                 tDiffNat[, i, ] <- setYears(natRaw[, i - 1, ], getYears(natRaw[, i, ])) - natRaw[, i, ]
                 tDiffGap[, i, ] <- setYears(gapVeg[, i - 1, ], getYears(gapVeg[, i, ])) - gapVeg[, i, ]
             }
@@ -540,7 +540,7 @@ emisCO2 <- function(gdx, file = NULL, level = "cell", unit = "gas",
 
             diff <- density
             diff[, , ] <- 0
-            for (t in seq_len(nyears(density))[-1]) {
+            for (t in 2:nyears(density)) {
                 diff[, t, ] <- setYears(density[, t - 1, ], getYears(density[, t, ]))
             }
 
@@ -846,7 +846,7 @@ emisCO2 <- function(gdx, file = NULL, level = "cell", unit = "gas",
         stock <- dimSums(collapseNames(areas$secdforest) * extraPost, dim = 3)
         net <- stock
         net[, , ] <- 0
-        for (i in seq_len(nyears(stock))[-1]) {
+        for (i in 2:nyears(stock)) {
             net[, i, ] <- setYears(stock[, i - 1, ], getYears(stock[, i, ])) - stock[, i, ]
         }
         harvestState <- dimSums(harvest * extraStart, dim = 3)
