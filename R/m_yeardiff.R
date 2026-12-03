@@ -17,7 +17,7 @@ m_yeardiff <- function(gdx){
   years=as.numeric(substring(as.vector(readGDX(gdx,"t")),2,5))
   out=new.magpie("GLO",years,"yeardiff")
   out[,,]<-years
-  for (i in rev(2:length(years))){
+  for (i in rev(seq_along(years)[-1])){
     out[,i,]=out[,i,]-setYears(out[,i-1,],NULL)
   }
   out[,1,]=1

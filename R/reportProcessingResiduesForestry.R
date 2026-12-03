@@ -149,6 +149,7 @@ reportProcessingResiduesForestry <- function(gdx, level = "regglo") {
   if (!is.null(constrWood) && any(constrWood > 0)) {
     # p73_demand_constr_wood includes factor 2 from preprocessing.
     # 50% of this demand is processing waste at the sawmill.
+    constrWood <- constrWood[, getYears(woodSupply), ]
     constrResidues <- constrWood * 0.5 * ge
   } else {
     constrResidues <- woodSupply * 0
