@@ -850,6 +850,12 @@ emisCO2 <- function(gdx, file = NULL, level = "cell", unit = "gas",
             net[, i, ] <- setYears(stock[, i - 1, ], getYears(stock[, i, ])) - stock[, i, ]
         }
         harvestState <- dimSums(harvest * extraStart, dim = 3)
+        # carbon lost by selective logging lowers the stand density state; book it as harvest
+        logged <- readGDX(gdx, "ov35_log_secdforest", select = list(type = "level"), react = "silent")
+        logLoss <- readGDX(gdx, "p35_log_closs", react = "silent")
+        if (!is.null(logged) && !is.null(logLoss)) {
+            harvestState <- harvestState + dimSums(logged[, yrs, ] * collapseNames(logLoss[, yrs, "vegc"]), dim = 3)
+        }
         deforState <- dimSums((reduction - harvest) * extraStart, dim = 3)
         degradState <- dimSums(disturbance * extraStart, dim = 3)
         harvestState[, 1, ] <- deforState[, 1, ] <- degradState[, 1, ] <- 0
