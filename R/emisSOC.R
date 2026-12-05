@@ -84,7 +84,9 @@ emisSOC <- function(gdx, file = NULL, sumLand = FALSE) {
   croparea[, , "fallow.rainfed"] <- fallow
   croparea[, , "treecover.rainfed"] <- treecover
   cropareaShares <- croparea / dimSums(croparea, dim = 3)
-  cropareaShares <- suppressMessages(toolConditionalReplace(cropareaShares, "is.na()", replaceby = 0))
+  # tiny negative LP areas can sum to exactly 0, giving infinite shares
+  cropareaShares <- suppressMessages(toolConditionalReplace(cropareaShares, c("is.na()", "is.infinite()"),
+                                                            replaceby = 0))
 
   # soil carbon management (scm) change information
   # All MAgPIE versions are mapped onto the SCM areas on cropareas (per crop) and
@@ -113,7 +115,8 @@ emisSOC <- function(gdx, file = NULL, sumLand = FALSE) {
     scmArea[, , "fallow.rainfed"] <- scmFallowArea
   }
   scmAreaShares <- scmArea / dimSums(croparea, dim = 3)
-  scmAreaShares <- suppressMessages(toolConditionalReplace(scmAreaShares, "is.na()", replaceby = 0))
+  scmAreaShares <- suppressMessages(toolConditionalReplace(scmAreaShares, c("is.na()", "is.infinite()"),
+                                                           replaceby = 0))
   if (all(scmAreaShares == 0)) {
     scm <- FALSE
   } else {

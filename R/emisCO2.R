@@ -895,14 +895,18 @@ emisCO2 <- function(gdx, file = NULL, level = "cell", unit = "gas",
         areas     <- composeAreas()
         cropDecomp     <- mbind(areas$cropArea, areas$cropFallow,
                                 dimSums(areas$cropTreecover, dim = "ac"))
+        # tiny negative LP areas can sum to exactly 0, giving infinite shares
         cropDecomp     <- suppressMessages(
-            toolConditionalReplace(cropDecomp / dimSums(cropDecomp, dim = 3), "is.na()", 1 / 3))
+            toolConditionalReplace(cropDecomp / dimSums(cropDecomp, dim = 3),
+                                   c("is.na()", "is.infinite()"), 1 / 3))
         forestryDecomp <- dimSums(areas$forestry, dim = 3.2)
         forestryDecomp <- suppressMessages(
-            toolConditionalReplace(forestryDecomp / dimSums(forestryDecomp, dim = 3), "is.na()", 1 / 3))
+            toolConditionalReplace(forestryDecomp / dimSums(forestryDecomp, dim = 3),
+                                   c("is.na()", "is.infinite()"), 1 / 3))
         otherDecomp    <- dimSums(areas$other, dim = 3.2)
         otherDecomp    <- suppressMessages(
-            toolConditionalReplace(otherDecomp / dimSums(otherDecomp, dim = 3), "is.na()", 1 / 2))
+            toolConditionalReplace(otherDecomp / dimSums(otherDecomp, dim = 3),
+                                   c("is.na()", "is.infinite()"), 1 / 2))
 
         weights        <- mbind(cropDecomp, forestryDecomp, otherDecomp)
         weights        <- add_columns(weights, addnm = setdiff(landTypes, getNames(weights)), dim = 3.1, fill = 1)

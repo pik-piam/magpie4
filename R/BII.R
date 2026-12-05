@@ -211,7 +211,8 @@ BII <- function(gdx, file = NULL, level = "glo", mode = "auto", landClass = "sum
     # aggregation over land classes
     ov_bv <- dimSums(ov_bv, dim = 3)
     land_area <- collapseDim(land(gdx, level = "cell", sum = TRUE))
-    bii <- collapseDim(ov_bv / land_area)
+    # cells without land (possible at high resolution) have zero aggregation weight
+    bii <- collapseDim(ifelse(land_area > 0, ov_bv / land_area, 0))
 
     if (level == "cell") {
       x <- bii
