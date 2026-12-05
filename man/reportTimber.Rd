@@ -34,6 +34,18 @@ reports MAgPIE demand for timber.
    Timber|Volumetric|Production|Roundwood|+|Industrial roundwood \tab Mm3/yr \tab Production of industrial roundwood \cr
    Timber|Volumetric|Production|Roundwood|+|Wood fuel \tab Mm3/yr \tab Production of wood fuel \cr
    Timber|Volumetric|Production|Roundwood|+|Timber for construction \tab Mm3/yr \tab Production of timber for construction \cr
+   Timber|Volumetric|Production|Roundwood|Selective logging \tab Mm3/yr \tab Felled stem volume, selective logging \cr
+   Timber|Volumetric|Production|Roundwood|Source|+|Planted forest \tab Mm3/yr \tab Wood harvested in planted forest \cr
+   Timber|Volumetric|Production|Roundwood|Source|+|Secondary forest \tab Mm3/yr \tab Wood harvested in secondary forest \cr
+   Timber|Volumetric|Production|Roundwood|Source|+|Primary forest \tab Mm3/yr \tab Wood harvested in primary forest \cr
+   Timber|Volumetric|Production|Roundwood|Source|+|Other land \tab Mm3/yr \tab Wood harvested on other land \cr
+   Timber|Volumetric|Production|Roundwood|Source|+|Outside forest stocks \tab Mm3/yr \tab Wood from outside forests \cr
+   Timber|Volumetric|Production|Roundwood|Source|+|Harvest residues \tab Mm3/yr \tab Wood from harvest residues \cr
+   Timber|Volumetric|Production|Roundwood|Thinning|+|Secondary forest \tab Mm3/yr \tab Thinning wood \cr
+   Timber|Volumetric|Production|Roundwood|Thinning|+|Other planted forest \tab Mm3/yr \tab Thinning wood \cr
+   Timber|Volumetric|Production|Roundwood|Sawlog-grade \tab Mm3/yr \tab Max. sawlog-grade industrial roundwood \cr
+   Timber|Volumetric|Production|Roundwood|Sawlog-grade|+|Natural vegetation \tab Mm3/yr \tab Max., natural forest \cr
+   Timber|Volumetric|Production|Roundwood|Sawlog-grade|+|Planted forest \tab Mm3/yr \tab Max., planted forest \cr
 }
 }
 
