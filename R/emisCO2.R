@@ -893,20 +893,17 @@ emisCO2 <- function(gdx, file = NULL, level = "cell", unit = "gas",
     } else {
         landTypes <- getNames(emisArea[, , "soilc"], dim = "land")
         areas     <- composeAreas()
-        cropDecomp     <- mbind(areas$cropArea, areas$cropFallow,
-                                dimSums(areas$cropTreecover, dim = "ac"))
-        # tiny negative LP areas can sum to exactly 0, giving infinite shares
+        # LP levels slightly below zero would give shares outside [0, 1]
+        cropDecomp     <- pmax(mbind(areas$cropArea, areas$cropFallow,
+                                     dimSums(areas$cropTreecover, dim = "ac")), 0)
         cropDecomp     <- suppressMessages(
-            toolConditionalReplace(cropDecomp / dimSums(cropDecomp, dim = 3),
-                                   c("is.na()", "is.infinite()"), 1 / 3))
-        forestryDecomp <- dimSums(areas$forestry, dim = 3.2)
+            toolConditionalReplace(cropDecomp / dimSums(cropDecomp, dim = 3), "is.na()", 1 / 3))
+        forestryDecomp <- pmax(dimSums(areas$forestry, dim = 3.2), 0)
         forestryDecomp <- suppressMessages(
-            toolConditionalReplace(forestryDecomp / dimSums(forestryDecomp, dim = 3),
-                                   c("is.na()", "is.infinite()"), 1 / 3))
-        otherDecomp    <- dimSums(areas$other, dim = 3.2)
+            toolConditionalReplace(forestryDecomp / dimSums(forestryDecomp, dim = 3), "is.na()", 1 / 3))
+        otherDecomp    <- pmax(dimSums(areas$other, dim = 3.2), 0)
         otherDecomp    <- suppressMessages(
-            toolConditionalReplace(otherDecomp / dimSums(otherDecomp, dim = 3),
-                                   c("is.na()", "is.infinite()"), 1 / 2))
+            toolConditionalReplace(otherDecomp / dimSums(otherDecomp, dim = 3), "is.na()", 1 / 2))
 
         weights        <- mbind(cropDecomp, forestryDecomp, otherDecomp)
         weights        <- add_columns(weights, addnm = setdiff(landTypes, getNames(weights)), dim = 3.1, fill = 1)

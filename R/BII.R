@@ -211,13 +211,14 @@ BII <- function(gdx, file = NULL, level = "glo", mode = "auto", landClass = "sum
     # aggregation over land classes
     ov_bv <- dimSums(ov_bv, dim = 3)
     land_area <- collapseDim(land(gdx, level = "cell", sum = TRUE))
-    # cells without land (possible at high resolution) have zero aggregation weight
-    bii <- collapseDim(ifelse(land_area > 0, ov_bv / land_area, 0))
+    bii <- collapseDim(ov_bv / land_area)
 
     if (level == "cell") {
       x <- bii
     } else {
-      x <- superAggregateX(bii, level = level, aggr_type = "weighted_mean", weight = land_area)
+      # cells without land (possible at high resolution) get zero weight
+      bii[land_area <= 0] <- 0
+      x <- superAggregateX(bii, level = level, aggr_type = "weighted_mean", weight = pmax(land_area, 0))
     }
   }
 
