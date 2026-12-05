@@ -49,7 +49,9 @@ reportharvested_area_timber <- function(gdx, level = "regglo") {
       thinned <- mbind(setNames(dimSums(thinSecd, dim = 3), "Secondary forest"),
                        setNames(dimSums(thinOpl, dim = 3), "Other planted forest"))
       thinned <- mbind(thinned, setNames(dimSums(thinned, dim = 3), "Total"))
-      thinned <- superAggregateX(thinned, aggr_type = "sum", level = level)
+      if (level != "cell") {
+        thinned <- superAggregateX(thinned, aggr_type = "sum", level = level)
+      }
       getNames(thinned) <- paste0("Resources|Timber operations|Thinned area",
                                   c("|+|Secondary forest", "|+|Other planted forest", ""), " (Mha)")
       harvestedArea <- mbind(harvestedArea, thinned)
@@ -59,7 +61,10 @@ reportharvested_area_timber <- function(gdx, level = "regglo") {
     if (!is.null(logged)) {
       periods <- timePeriods(gdx)
       periods[, 1, ] <- 5 # forestry time step of the first year in MAgPIE
-      logged <- superAggregateX(dimSums(logged, dim = 3) / periods, aggr_type = "sum", level = level)
+      logged <- dimSums(logged, dim = 3) / periods
+      if (level != "cell") {
+        logged <- superAggregateX(logged, aggr_type = "sum", level = level)
+      }
       harvestedArea <- mbind(harvestedArea,
                              setNames(logged, "Resources|Timber operations|Selectively logged area (Mha per yr)"))
     }

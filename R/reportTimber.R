@@ -84,7 +84,8 @@ reportTimber <- function(gdx, level = "regglo") {
       if (is.null(x)) {
         return(NULL)
       }
-      x <- gdxAggregate(gdx, dimSums(x, dim = 3) / density, to = level, absolute = TRUE)
+      # per product: older gdx files carry the density by kforestry
+      x <- gdxAggregate(gdx, dimSums(x / density, dim = 3), to = level, absolute = TRUE)
       setNames(x, paste0(name, " (Mm3/yr)"))
     }
     bind <- function(...) {
