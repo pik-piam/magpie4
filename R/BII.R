@@ -216,7 +216,9 @@ BII <- function(gdx, file = NULL, level = "glo", mode = "auto", landClass = "sum
     if (level == "cell") {
       x <- bii
     } else {
-      x <- superAggregateX(bii, level = level, aggr_type = "weighted_mean", weight = land_area)
+      # cells without land (possible at high resolution) get zero weight
+      bii[land_area <= 0] <- 0
+      x <- superAggregateX(bii, level = level, aggr_type = "weighted_mean", weight = pmax(land_area, 0))
     }
   }
 
