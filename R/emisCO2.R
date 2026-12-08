@@ -46,8 +46,7 @@ emisCO2 <- function(gdx, file = NULL, level = "cell", unit = "gas",
     }
 
     ###
-    # p29_treecover contains the information before optimization. This is contrary to e.g. p35_secdforest,
-    # which is identical to the variable itself. We can thus calculate expansion and reduction based on this variable.
+    # p29_treecover contains the area before optimization, so expansion and reduction can be calculated from it.
     .changeAC <- function(beforeOpt, afterOpt, mode = "net") {
 
         x <- beforeOpt - afterOpt
@@ -232,7 +231,7 @@ emisCO2 <- function(gdx, file = NULL, level = "cell", unit = "gas",
             forestrySOM <- collapseDim(carbonDensities[, , "forestry"][, , "soilc"], dim = "land")
             forestry    <- .addSOM(forestry, forestrySOM)
         } else {
-            # --- SOM emissions for dynamic realization (cellpool_jan23) - only dummy values
+            # --- SOM emissions for dynamic SOM realization - only dummy values
             # (legacy effects and management effects on densities are in contrast to the main calculation idea
             # of emisCO2, so that soil emissions are calculated in emisSOC for dynSom)
 
@@ -710,6 +709,32 @@ emisCO2 <- function(gdx, file = NULL, level = "cell", unit = "gas",
             regrowthEmisSecdf_nonNat <- NULL
             regrowthEmisSecdf_nat    <- NULL
             structObjVeg             <- NULL
+
+            # Regrowth of the share grown on abandoned land (reconstructed origin, same density as the rest);
+            # it carries its share of last step's disturbance loss and all maturation inflow.
+            naturalRaw <- secdforestNaturalOrigin(gdx)
+            if (!is.null(naturalRaw)) {
+                naturalArea <- area
+                naturalArea[, , ] <- 0
+                naturalArea[, , "secdforest"] <- naturalRaw[, getYears(area), getItems(area, dim = "ac")]
+                naturalShare <- naturalArea / area
+                naturalShare[is.na(naturalShare)] <- 0
+                naturalLoss <- .tShift(naturalShare) * disturbanceLoss[, getYears(area), ]
+                regrowthEmisSecdf_nat <- .regrowth(densityAg            = densityAg,
+                                                   area                 = naturalArea,
+                                                   expansion            = expansion * 0,
+                                                   disturbanceLoss      = naturalLoss,
+                                                   disturbanceLossAcEst = disturbanceLossAcEst * 0,
+                                                   recoveredForest      = recoveredForest)
+                regrowthEmisSecdf_other <- .regrowth(densityAg            = densityAg,
+                                                     area                 = area - naturalArea,
+                                                     expansion            = expansion,
+                                                     disturbanceLoss      = disturbanceLoss - naturalLoss,
+                                                     disturbanceLossAcEst = disturbanceLossAcEst)
+                if (any(abs(regrowthEmisSecdf_nat + regrowthEmisSecdf_other - regrowthEmisSecdforest) > 1e-6)) {
+                    warning("Natural-succession split of secdforest regrowth does not add up in magpie4::emisCO2")
+                }
+            }
         }
 
         # --- Other land
@@ -797,8 +822,9 @@ emisCO2 <- function(gdx, file = NULL, level = "cell", unit = "gas",
 
 
         regrowth <- dimSums(regrowth, dim = "ac")
+        regrowthNatural <- if (is.null(regrowthEmisSecdf_nat)) NULL else dimSums(regrowthEmisSecdf_nat, dim = "ac")
 
-        return(list(regrowth = regrowth, structObjVeg = structObjVeg))
+        return(list(regrowth = regrowth, structObjVeg = structObjVeg, regrowthNatural = regrowthNatural))
     }
 
     ###
@@ -821,6 +847,7 @@ emisCO2 <- function(gdx, file = NULL, level = "cell", unit = "gas",
     regrowthOut    <- calculateRegrowthEmissions(areas = areas, densities = densities)
     regrowth       <- regrowthOut$regrowth
     structObjVeg   <- regrowthOut$structObjVeg
+    regrowthNatural <- regrowthOut$regrowthNatural
 
     ###
     # PREPARE OUTPUT OBJECT -------------------------------------------------------------------------------------------
@@ -866,14 +893,15 @@ emisCO2 <- function(gdx, file = NULL, level = "cell", unit = "gas",
     } else {
         landTypes <- getNames(emisArea[, , "soilc"], dim = "land")
         areas     <- composeAreas()
-        cropDecomp     <- mbind(areas$cropArea, areas$cropFallow,
-                                dimSums(areas$cropTreecover, dim = "ac"))
+        # LP levels slightly below zero would give shares outside [0, 1]
+        cropDecomp     <- pmax(mbind(areas$cropArea, areas$cropFallow,
+                                     dimSums(areas$cropTreecover, dim = "ac")), 0)
         cropDecomp     <- suppressMessages(
             toolConditionalReplace(cropDecomp / dimSums(cropDecomp, dim = 3), "is.na()", 1 / 3))
-        forestryDecomp <- dimSums(areas$forestry, dim = 3.2)
+        forestryDecomp <- pmax(dimSums(areas$forestry, dim = 3.2), 0)
         forestryDecomp <- suppressMessages(
             toolConditionalReplace(forestryDecomp / dimSums(forestryDecomp, dim = 3), "is.na()", 1 / 3))
-        otherDecomp    <- dimSums(areas$other, dim = 3.2)
+        otherDecomp    <- pmax(dimSums(areas$other, dim = 3.2), 0)
         otherDecomp    <- suppressMessages(
             toolConditionalReplace(otherDecomp / dimSums(otherDecomp, dim = 3), "is.na()", 1 / 2))
 
@@ -939,6 +967,13 @@ emisCO2 <- function(gdx, file = NULL, level = "cell", unit = "gas",
     output <- mbind(emisNet, emisCC, emisArea, emisResidual,
                     emisRegrowth, emisDeforestation, emisDegrad, emisOtherLand, emisHarvest, emisSOM,
                     emisLuSOM, emisMaSOM, emisMaOtSOM, emisMaTcSOM, emisScmSOM)
+
+    # part of secdforest regrowth grown on abandoned land (subset of lu_regrowth, not added to any total)
+    if (!is.null(regrowthNatural)) {
+        emisRegrowthNatural <- add_dimension(.expandTypes(regrowthNatural), dim = 3.3, nm = "lu_regrowth_abandoned",
+                                             add = "type")
+        output <- mbind(output, emisRegrowthNatural)
+    }
 
     # --- no data in y1995, correct for timestep length
     output[, 1, ] <- NA
