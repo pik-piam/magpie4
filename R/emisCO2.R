@@ -905,12 +905,12 @@ emisCO2 <- function(gdx, file = NULL, level = "cell", unit = "gas",
                                      dimSums(areas$cropTreecover, dim = "ac")), 0)
         cropDecomp     <- suppressMessages(
             toolConditionalReplace(cropDecomp / dimSums(cropDecomp, dim = 3), "is.na()", 1 / 3))
-        forestryDecomp <- pmax(dimSums(areas$forestry, dim = 3.2), 0)
-        forestryDecomp <- suppressMessages(
-            toolConditionalReplace(forestryDecomp / dimSums(forestryDecomp, dim = 3), "is.na()", 1 / 3))
-        otherDecomp    <- pmax(dimSums(areas$other, dim = 3.2), 0)
-        otherDecomp    <- suppressMessages(
-            toolConditionalReplace(otherDecomp / dimSums(otherDecomp, dim = 3), "is.na()", 1 / 2))
+        forestryArea   <- pmax(dimSums(areas$forestry, dim = 3.2), 0)
+        forestryDecomp <- suppressMessages(toolConditionalReplace(forestryArea / dimSums(forestryArea, dim = 3),
+                                                                  "is.na()", 1 / ndata(forestryArea)))
+        otherArea      <- pmax(dimSums(areas$other, dim = 3.2), 0)
+        otherDecomp    <- suppressMessages(toolConditionalReplace(otherArea / dimSums(otherArea, dim = 3),
+                                                                  "is.na()", 1 / ndata(otherArea)))
 
         weights        <- mbind(cropDecomp, forestryDecomp, otherDecomp)
         weights        <- add_columns(weights, addnm = setdiff(landTypes, getNames(weights)), dim = 3.1, fill = 1)
@@ -919,6 +919,10 @@ emisCO2 <- function(gdx, file = NULL, level = "cell", unit = "gas",
 
         emisSOC   <- emisSOC(gdx, sumLand = FALSE)
         emisSOC   <- collapseDim(emisSOC * weights[, getYears(emisSOC), ], dim = 3.2)
+
+        # land that entered recently gains more soil carbon than old stands of the same land type
+        emisSOC <- .applySubtypeSoil(emisSOC, .forestrySoilFlux(gdx, years, forestryArea), forestryDecomp)
+        emisSOC <- .applySubtypeSoil(emisSOC, .otherSoilFlux(gdx, years, otherArea), otherDecomp)
 
         emisSOM   <- .expandTypes(emisArea[, , "soilc"]) # getting structure
         emisSOM[] <- 0
@@ -1070,4 +1074,175 @@ emisCO2 <- function(gdx, file = NULL, level = "cell", unit = "gas",
     }
 
     out(output, file)
+}
+
+# Soil carbon of sub-types within one land type, from sub-pools that follow q59_som_pool: soil carbon stays on its
+# land, so land that entered recently gains more than old stands. Returns Mt C per time step, emission positive.
+.soilPoolInputs <- function(gdx, years, landType, cells) {
+  transitions     <- readGDX(gdx, "ov_lu_transitions", select = list(type = "level"))
+  inflow <- transitions[, , grep(paste0("\\.", landType, "$"), getNames(transitions), value = TRUE)]
+  getNames(inflow) <- sub(paste0("\\.", landType, "$"), "", getNames(inflow))
+  inputs <- list(pool    = collapseNames(readGDX(gdx, "ov59_som_pool", select = list(type = "level"))[, , landType]),
+                 target  = collapseNames(readGDX(gdx, "f59_topsoilc_density")[, years, ]),
+                 density = readGDX(gdx, "p59_carbon_density")[, years, ],
+                 inflow  = inflow)
+  for (item in names(inputs)) {
+    getCells(inputs[[item]]) <- cells
+  }
+  inputs$lossrate    <- readGDX(gdx, "i59_lossrate")
+  inputs$fromOutside <- setdiff(getNames(inflow), landType)
+  return(inputs)
+}
+
+# Carbon carried into the land type in one time step: from outside at the source density, total as in MAgPIE.
+.soilCarried <- function(inputs, year, landType) {
+  fromOutside <- inputs$fromOutside
+  inflow      <- inputs$inflow[, year, ]
+  density     <- inputs$density[, year, ]
+  return(list(outsideArea = setYears(dimSums(inflow[, , fromOutside], dim = 3), NULL),
+              outsideSoil = setYears(dimSums(inflow[, , fromOutside] * density[, , fromOutside], dim = 3), NULL),
+              modelSoil   = setYears(dimSums(inflow * density[, , getNames(inflow)], dim = 3), NULL),
+              meanDensity = setYears(collapseNames(density[, , landType]), NULL)))
+}
+
+# Scales sub-pool carbon so that its sum equals MAgPIE's; by area where the sub-pools hold nothing.
+.soilScale <- function(carried, modelSoil, areaNow) {
+  share  <- carried / dimSums(carried, dim = 3)
+  byArea <- areaNow / dimSums(areaNow, dim = 3)
+  byArea[!is.finite(byArea)] <- 0
+  noCarbon <- !is.finite(share)
+  share[noCarbon] <- byArea[noCarbon]
+  return(share * modelSoil)
+}
+
+.forestrySoilFlux <- function(gdx, years, subtypeArea) {
+  expansion <- readGDX(gdx, "ov_landexpansion_forestry", select = list(type = "level"), react = "silent")
+  if (is.null(expansion)) {
+    return(NULL)
+  }
+  getNames(expansion) <- paste0("forestry_", getNames(expansion))
+  subtypes <- getNames(subtypeArea)
+  if (!setequal(subtypes, getNames(expansion))) {
+    warning("Forestry soil carbon stays split by area: forestry types differ between gdx symbols.")
+    return(NULL)
+  }
+  getCells(expansion) <- getCells(subtypeArea)
+  expansion <- pmax(expansion[, , subtypes], 0)
+  inputs    <- .soilPoolInputs(gdx, years, "forestry", getCells(subtypeArea))
+
+  startShare <- subtypeArea[, years[1], ] / dimSums(subtypeArea[, years[1], ], dim = 3)
+  subPool    <- setYears(startShare * inputs$pool[, years[1], ], NULL)
+  subPool[!is.finite(subPool)] <- 0
+  flux <- NULL
+  for (i in seq_along(years)[-1]) {
+    year       <- years[i]
+    areaPrev   <- setYears(subtypeArea[, years[i - 1], ], NULL)
+    areaNow    <- setYears(subtypeArea[, year, ], NULL)
+    entering   <- setYears(expansion[, year, ], NULL)
+    keptShare  <- pmin(pmax(areaNow - entering, 0) / areaPrev, 1)
+    keptShare[!is.finite(keptShare)] <- 0
+    enterShare <- entering / dimSums(entering, dim = 3)
+    enterShare[!is.finite(enterShare)] <- 0
+    carriedIn  <- .soilCarried(inputs, year, "forestry")
+    shiftArea  <- pmax(dimSums(entering, dim = 3) - carriedIn$outsideArea, 0)
+    enterSoil  <- carriedIn$outsideSoil + shiftArea * carriedIn$meanDensity
+    carried    <- subPool * keptShare + enterShare * enterSoil
+    carried    <- .soilScale(carried, carriedIn$modelSoil, areaNow)
+    gain       <- as.numeric(inputs$lossrate[, year, ]) * (setYears(inputs$target[, year, ], NULL) * areaNow - carried)
+    subPool    <- carried + gain
+    flux       <- mbind(flux, setYears(-gain, year))
+  }
+  return(flux)
+}
+
+# Other land: young secondary forest is filled in the presolve from the newest cohort of other natural land
+# (35_natveg pot_forest_may24) and leaves when mature, so other natural land keeps a cohort sub-pool.
+.otherSoilFlux <- function(gdx, years, subtypeArea) {
+  recovery  <- readGDX(gdx, "p35_forest_recovery_area", react = "silent")
+  mature    <- readGDX(gdx, "p35_maturesecdf", react = "silent")
+  reduction <- readGDX(gdx, "ov35_other_reduction", select = list(type = "level"), react = "silent")
+  expansion <- readGDX(gdx, "ov35_other_expansion", select = list(type = "level"), react = "silent")
+  missingData <- is.null(recovery) || is.null(mature) || is.null(reduction) || is.null(expansion)
+  if (missingData || !setequal(getNames(subtypeArea), c("other_othernat", "other_youngsecdf"))) {
+    return(NULL)
+  }
+  cells     <- getCells(subtypeArea)
+  recovery  <- dimSums(recovery, dim = 3)
+  mature    <- dimSums(mature, dim = 3)
+  reduction <- dimSums(reduction, dim = "ac")
+  expansion <- collapseNames(expansion[, , "othernat"])
+  getCells(recovery)  <- cells
+  getCells(mature)    <- cells
+  getCells(reduction) <- cells
+  getCells(expansion) <- cells
+  inputs    <- .soilPoolInputs(gdx, years, "other", cells)
+  areaNat   <- collapseNames(subtypeArea[, , "other_othernat"])
+  areaYoung <- collapseNames(subtypeArea[, , "other_youngsecdf"])
+
+  start      <- inputs$pool[, years[1], ] / dimSums(subtypeArea[, years[1], ], dim = 3)
+  start[!is.finite(start)] <- 0
+  soilYoung  <- setYears(areaYoung[, years[1], ] * start, NULL)
+  soilOld    <- setYears(areaNat[, years[1], ] * start, NULL)
+  soilNew    <- soilOld * 0
+  areaNew    <- soilOld * 0
+  flux <- NULL
+  for (i in seq_along(years)[-1]) {
+    year      <- years[i]
+    prev      <- years[i - 1]
+    areaOld   <- pmax(setYears(areaNat[, prev, ], NULL) - areaNew, 0)
+    recovered <- setYears(pmax(recovery[, year, ], 0), NULL)
+    fromNew   <- pmin(recovered, areaNew)
+    fromOld   <- pmin(recovered - fromNew, areaOld)
+    densNew   <- soilNew / areaNew
+    densOld   <- soilOld / areaOld
+    densYoung <- soilYoung / setYears(areaYoung[, prev, ], NULL)
+    densNew[!is.finite(densNew)]     <- 0
+    densOld[!is.finite(densOld)]     <- 0
+    densYoung[!is.finite(densYoung)] <- 0
+
+    # presolve: recovered land moves to young secondary forest, the rest of the cohort joins the old stock
+    matured     <- setYears(pmax(mature[, year, ], 0), NULL)
+    soilYoung   <- soilYoung - matured * densYoung + fromNew * densNew + fromOld * densOld
+    soilOld     <- soilOld - fromOld * densOld + soilNew - fromNew * densNew
+    areaYoungPre <- pmax(setYears(areaYoung[, prev, ], NULL) - matured + fromNew + fromOld, 0)
+    areaOldPre   <- pmax(setYears(areaNat[, prev, ], NULL) - fromNew - fromOld, 0)
+
+    # optimisation: reductions leave at the sub-pool density, expansion forms the new cohort
+    keptYoung <- 1 - setYears(reduction[, year, "youngsecdf"], NULL) / areaYoungPre
+    keptOld   <- 1 - setYears(reduction[, year, "othernat"], NULL) / areaOldPre
+    keptYoung[!is.finite(keptYoung)] <- 0
+    keptOld[!is.finite(keptOld)]     <- 0
+    carriedIn <- .soilCarried(inputs, year, "other")
+    entering  <- setYears(pmax(expansion[, year, ], 0), NULL)
+    shiftArea <- pmax(entering - carriedIn$outsideArea, 0)
+    areaNew   <- pmin(entering, setYears(areaNat[, year, ], NULL))
+    areaNow   <- mbind(setNames(setYears(areaYoung[, year, ], NULL), "young"),
+                       setNames(pmax(setYears(areaNat[, year, ], NULL) - areaNew, 0), "old"),
+                       setNames(areaNew, "new"))
+    carried   <- mbind(setNames(soilYoung * pmax(keptYoung, 0), "young"),
+                       setNames(soilOld * pmax(keptOld, 0), "old"),
+                       setNames(carriedIn$outsideSoil + shiftArea * carriedIn$meanDensity, "new"))
+    carried   <- .soilScale(carried, carriedIn$modelSoil, areaNow)
+    gain      <- as.numeric(inputs$lossrate[, year, ]) * (setYears(inputs$target[, year, ], NULL) * areaNow - carried)
+    soilYoung <- collapseNames(carried[, , "young"] + gain[, , "young"])
+    soilOld   <- collapseNames(carried[, , "old"] + gain[, , "old"])
+    soilNew   <- collapseNames(carried[, , "new"] + gain[, , "new"])
+    stepFlux  <- mbind(setNames(-dimSums(gain[, , c("old", "new")], dim = 3), "other_othernat"),
+                       setNames(-gain[, , "young"], "other_youngsecdf"))
+    flux      <- mbind(flux, setYears(stepFlux, year))
+  }
+  return(flux)
+}
+
+# Replaces the area split of the soil land-use term by the sub-pool flux, keeping the land-type total.
+.applySubtypeSoil <- function(emisSOC, flux, areaShare) {
+  if (is.null(flux)) {
+    return(emisSOC)
+  }
+  subtypes   <- getNames(flux)
+  soilYears  <- intersect(getYears(emisSOC), getYears(flux))
+  luNames    <- paste0("luEmisFull.", subtypes)
+  correction <- flux[, soilYears, ] - areaShare[, soilYears, subtypes] * dimSums(flux[, soilYears, ], dim = 3)
+  emisSOC[, soilYears, luNames] <- emisSOC[, soilYears, luNames] + as.array(correction[, , subtypes])
+  return(emisSOC)
 }

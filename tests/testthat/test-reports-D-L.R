@@ -187,6 +187,48 @@ test_that("reportEmissions children add up to the common-definitions identity", 
 })
 
 
+test_that("soil sub-pools of forestry and other land add up to MAgPIE's soil pools", {
+  run_only_if_full_tests_requested()
+  gdx <- fullDataGdxPath("magpie-default")
+  skip_if_not(file.exists(gdx), "gdx file not available")
+  years <- getYears(timePeriods(gdx), as.integer = TRUE)
+  forestryArea <- pmax(dimSums(landForestry(gdx, level = "cell"), dim = 3.2), 0)
+  getNames(forestryArea) <- paste0("forestry_", getNames(forestryArea))
+  otherArea <- pmax(dimSums(readGDX(gdx, "ov_land_other", select = list(type = "level")), dim = "ac"), 0)
+  getNames(otherArea) <- paste0("other_", getNames(otherArea))
+  getCells(otherArea) <- getCells(forestryArea)
+
+  pool    <- readGDX(gdx, "ov59_som_pool", select = list(type = "level"))
+  density <- readGDX(gdx, "p59_carbon_density")
+  transitions      <- readGDX(gdx, "ov_lu_transitions", select = list(type = "level"))
+  for (landType in c("forestry", "other")) {
+    flux <- if (landType == "forestry") {
+      .forestrySoilFlux(gdx, years, forestryArea)
+    } else {
+      .otherSoilFlux(gdx, years, otherArea)
+    }
+    # MAgPIE's own flux of the land type: carbon carried in minus the pool at the end of the step
+    inflow <- transitions[, getYears(flux), grep(paste0("\\.", landType, "$"), getNames(transitions), value = TRUE)]
+    getNames(inflow) <- sub(paste0("\\.", landType, "$"), "", getNames(inflow))
+    carried  <- dimSums(inflow * density[, getYears(flux), getNames(inflow)], dim = 3)
+    expected <- as.array(carried - collapseNames(pool[, getYears(flux), landType]))
+    expect_lt(max(abs(as.array(dimSums(flux, dim = 3)) - expected)), 1e-3, label = landType)
+  }
+
+  # land-type totals of the soil land-use term are those of emisSOC
+  co2 <- emisCO2(gdx, level = "cell", unit = "element", sum_land = FALSE, sum_cpool = FALSE)
+  soc <- emisSOC(gdx, sumLand = FALSE)
+  steps <- getYears(soc)[-1]
+  timestep <- as.numeric(timePeriods(gdx)[, steps, ])
+  for (landType in c("forestry", "other")) {
+    subtypes <- grep(paste0("^", landType, "_"), getItems(co2, dim = "land"), value = TRUE)
+    reported <- as.array(dimSums(co2[, steps, "lu_som_luc"][, , subtypes], dim = 3))[, , 1]
+    total    <- sweep(as.array(collapseNames(soc[, steps, "luEmisFull"][, , landType])), 2, timestep, "/")
+    expect_lt(max(abs(reported - total[, , 1])), 1e-6, label = landType)
+  }
+})
+
+
 test_that("reportEmissions sign splits add up over regions and integrate to their cumulative values", {
   run_only_if_full_tests_requested()
   # Sign splits are taken per region on the fluxes (Mt CO2/yr): World is the sum of the regions, and each
