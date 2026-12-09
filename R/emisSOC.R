@@ -83,6 +83,8 @@ emisSOC <- function(gdx, file = NULL, sumLand = FALSE) {
   croparea  <- add_columns(croparea, dim = 3.1, addnm = "treecover", fill = 0)
   croparea[, , "fallow.rainfed"] <- fallow
   croparea[, , "treecover.rainfed"] <- treecover
+  # LP levels slightly below zero would give shares outside [0, 1]
+  croparea <- pmax(croparea, 0)
   cropareaShares <- croparea / dimSums(croparea, dim = 3)
   cropareaShares <- suppressMessages(toolConditionalReplace(cropareaShares, "is.na()", replaceby = 0))
 
@@ -113,7 +115,8 @@ emisSOC <- function(gdx, file = NULL, sumLand = FALSE) {
     scmArea[, , "fallow.rainfed"] <- scmFallowArea
   }
   scmAreaShares <- scmArea / dimSums(croparea, dim = 3)
-  scmAreaShares <- suppressMessages(toolConditionalReplace(scmAreaShares, "is.na()", replaceby = 0))
+  scmAreaShares <- suppressMessages(toolConditionalReplace(scmAreaShares, c("is.na()", "is.infinite()"),
+                                                           replaceby = 0))
   if (all(scmAreaShares == 0)) {
     scm <- FALSE
   } else {

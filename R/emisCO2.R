@@ -900,14 +900,15 @@ emisCO2 <- function(gdx, file = NULL, level = "cell", unit = "gas",
     } else {
         landTypes <- getNames(emisArea[, , "soilc"], dim = "land")
         areas     <- composeAreas()
-        cropDecomp     <- mbind(areas$cropArea, areas$cropFallow,
-                                dimSums(areas$cropTreecover, dim = "ac"))
+        # LP levels slightly below zero would give shares outside [0, 1]
+        cropDecomp     <- pmax(mbind(areas$cropArea, areas$cropFallow,
+                                     dimSums(areas$cropTreecover, dim = "ac")), 0)
         cropDecomp     <- suppressMessages(
             toolConditionalReplace(cropDecomp / dimSums(cropDecomp, dim = 3), "is.na()", 1 / 3))
-        forestryDecomp <- dimSums(areas$forestry, dim = 3.2)
+        forestryDecomp <- pmax(dimSums(areas$forestry, dim = 3.2), 0)
         forestryDecomp <- suppressMessages(
             toolConditionalReplace(forestryDecomp / dimSums(forestryDecomp, dim = 3), "is.na()", 1 / 3))
-        otherDecomp    <- dimSums(areas$other, dim = 3.2)
+        otherDecomp    <- pmax(dimSums(areas$other, dim = 3.2), 0)
         otherDecomp    <- suppressMessages(
             toolConditionalReplace(otherDecomp / dimSums(otherDecomp, dim = 3), "is.na()", 1 / 2))
 

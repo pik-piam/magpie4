@@ -26,13 +26,9 @@ PeatlandEmissions <- function(gdx, file=NULL, level="cell", unit="gas", cumulati
 
   a <- readGDX(gdx,"ov58_peatland_emis",select=list(type="level"),react = "silent")
   if(!is.null(a)) {
-    if(level == "climate") {
-      map_cell_clim <- readGDX(gdx,"p58_mapping_cell_climate")
-      ov58_peatland_man <- readGDX(gdx,"ov58_peatland_man",select = list(type="level"))
-      p58_ipcc_wetland_ef <- readGDX(gdx,"p58_ipcc_wetland_ef")
-      a <- ov58_peatland_man*map_cell_clim*p58_ipcc_wetland_ef
-      a <- dimSums(a,dim=c(1,3.1,3.2))
-    } else if (level != "cell") a <- superAggregateX(a, aggr_type = "sum", level = level)
+    if (!level %in% c("cell", "climate")) {
+      a <- superAggregateX(a, aggr_type = "sum", level = level)
+    }
 
     if(names(dimnames(a))[[3]] == "emis58") { # a has GWP as unit -> convert to gas
       #34 and 298 because Wilson et al (2016) used these GWP100 factors from AR5 for the conversion of wetland emission factors
@@ -55,6 +51,12 @@ PeatlandEmissions <- function(gdx, file=NULL, level="cell", unit="gas", cumulati
 
     if(sum && names(dimnames(a))[[3]] == "land58.emis58") {
       a <- dimSums(a,dim="land58")
+    }
+
+    # emissions of clusters spanning several climate zones are split by area share
+    if (level == "climate") {
+      mappingCellClimate <- readGDX(gdx, "p58_mapping_cell_climate")
+      a <- dimSums(mappingCellClimate * a, dim = 1)
     }
 
     #years
