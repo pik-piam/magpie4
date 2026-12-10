@@ -985,7 +985,7 @@ emisCO2 <- function(gdx, file = NULL, level = "cell", unit = "gas",
                                              add = "type")
         output <- mbind(output, emisRegrowthNatural)
     }
-    # soil flux of that part, split by area like the forestry soil flux (subset of lu_som_luc)
+    # soil flux of that part, split by area (subset of lu_som_luc)
     if (dynSom && !is.null(naturalShare)) {
         emisLuSOMNatural <- emisLuSOM
         emisLuSOMNatural[, , ] <- 0
