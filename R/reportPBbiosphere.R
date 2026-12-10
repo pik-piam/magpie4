@@ -2,6 +2,7 @@
 #' @description reports biosphere planetary boundary:
 #'              Share of intact land relative to total land area (unitless)
 #'              Share of intact land covered by areas within Global Safety Net (unitless)
+#'              Share of cropland area that satisfies landscape target (unitless)
 #'              Share of land area that satisfies landscape target (unitless)
 #' @export
 #' @param gdx GDX file
@@ -29,9 +30,9 @@
 #' ---|---|---
 #' Planetary Boundary\|Biosphere\|Share of intact land relative to total land area | unitless | Fraction of intact land (primary forest, mature secondary forest, other natural land)
 #' Planetary Boundary\|Biosphere\|Share of intact land covered by areas within Global Safety Net | unitless | Share of intact land in priority conservation areas
-#' Planetary Boundary\|Biosphere\|Share of land area that satisfies landscape target | unitless | Share of land where cropland does not exceed 80% of available cropland
+#' Planetary Boundary\|Biosphere\|Share of cropland area that satisfies landscape target | unitless | Share of land where cropland does not exceed 80% of available cropland
+#' Planetary Boundary\|Biosphere\|Share of land area that satisfies landscape target | unitless | Share of land where human-managed land (cropland, pasture, urban, managed planted forest) does not exceed 80% of total land area
 #' @md
-
 #'
 reportPBbiosphere <- function(gdx, level = "regglo",
                               intactnessRule = "carbon:0.95") {
@@ -47,7 +48,7 @@ reportPBbiosphere <- function(gdx, level = "regglo",
     map_grid_iso <- readRDS(mapfile)
     land <- setCells(land, map_grid_iso$grid)
   }
-  land <- land[, "y1985", , invert = TRUE]
+  land <- land[, setdiff(getYears(land), "y1985"), ]
 
   # extract age-class-specific areas of secondary forest, planted forest and other land:
   p35_secdforest <- collapseNames(readGDX(gdx, "p35_secdforest"))
@@ -208,7 +209,7 @@ reportPBbiosphere <- function(gdx, level = "regglo",
     map_grid_iso <- readRDS(mapfile)
     landSplit <- setCells(landSplit, map_grid_iso$grid)
   }
-  landSplit <- landSplit[, "y1985", , invert = TRUE]
+  landSplit <- landSplit[, setdiff(getYears(landSplit), "y1985"), ]
 
   plantation <- readGDX(gdx, "s32_aff_plantation")
 
@@ -217,13 +218,14 @@ reportPBbiosphere <- function(gdx, level = "regglo",
   # Other planted forest is harvested and replanted (like timber plantations) and is
   # therefore not counted towards intact land.
   if (plantation) {
-    intactPlantedForest <- landSplit[, cmYrs, "PlantedForest_NPiNDC"] * shrIntactForestry[, cmYrs, ]
+    naturalPlantedForest <- collapseNames(landSplit[, cmYrs, "PlantedForest_NPiNDC"])
   } else {
-    intactPlantedForest <- dimSums(
+    naturalPlantedForest <- dimSums(
       landSplit[, cmYrs, c("PlantedForest_NPiNDC", "PlantedForest_Afforestation")],
       dim = 3
-    ) * shrIntactForestry[, cmYrs, ]
+    )
   }
+  intactPlantedForest <- naturalPlantedForest * shrIntactForestry[, cmYrs, ]
 
   intactLand <- collapseNames(intactLand + intactPlantedForest)
 
@@ -277,7 +279,7 @@ reportPBbiosphere <- function(gdx, level = "regglo",
 
 
   # -------------------------------------------------
-  # Landscape target
+  # Cropland landscape target
   # -------------------------------------------------
 
   avlCropland <- read.magpie(file.path(dirname(normalizePath(gdx)), "avl_cropland_0.5.mz")) # available cropland (at high resolution)
@@ -301,14 +303,43 @@ reportPBbiosphere <- function(gdx, level = "regglo",
 
   if (!is.null(x3)) {
     if (level == "grid") {
-      getItems(x3, dim = 3) <- "Planetary Boundary|Biosphere|Share of land area that satisfies landscape target (unitless)"
+      getItems(x3, dim = 3) <- "Planetary Boundary|Biosphere|Share of cropland area that satisfies landscape target (unitless)"
     } else {
       x3 <- gdxAggregate(gdx, x3, to = level, weight = totLand, absolute = FALSE)
-      getItems(x3, dim = 3) <- "Planetary Boundary|Biosphere|Share of land area that satisfies landscape target (unitless)"
+      getItems(x3, dim = 3) <- "Planetary Boundary|Biosphere|Share of cropland area that satisfies landscape target (unitless)"
+    }
+    message("Finished calculating share of cropland area that satisfies landscape target (unitless)")
+  }
+
+  # -------------------------------------------------
+  # Land landscape target (functional integrity)
+  # -------------------------------------------------
+
+  # Human-managed land: cropland, pasture, urban land and managed planted forest.
+  # Planted forest that counts towards intact land (NPiNDC and, depending on
+  # s32_aff_plantation, CO2-price driven afforestation) is treated as
+  # functional integrity area like primary forest, secondary forest and other land.
+  managedForestry <- collapseNames(land[, cmYrs, "forestry"]) - naturalPlantedForest
+  managedForestry[managedForestry < 0] <- 0
+  managedLand <- dimSums(land[, cmYrs, c("crop", "past", "urban")], dim = 3) + managedForestry
+
+  # Share of human-managed land must not exceed 80 % of the total land area
+  # so that at least 20 % remains as functional integrity area.
+  shrManaged <- round(managedLand / totLand, 6)
+  x4 <- shrManaged
+  x4[] <- 0
+  x4[!is.na(shrManaged) & shrManaged <= 0.8] <- 1
+
+  if (!is.null(x4)) {
+    if (level == "grid") {
+      getItems(x4, dim = 3) <- "Planetary Boundary|Biosphere|Share of land area that satisfies landscape target (unitless)"
+    } else {
+      x4 <- gdxAggregate(gdx, x4, to = level, weight = totLand, absolute = FALSE)
+      getItems(x4, dim = 3) <- "Planetary Boundary|Biosphere|Share of land area that satisfies landscape target (unitless)"
     }
     message("Finished calculating share of land area that satisfies landscape target (unitless)")
   }
 
-  out <- mbind(x1[, cmYrs, ], x2[, cmYrs, ], x3[, cmYrs, ])
+  out <- mbind(x1[, cmYrs, ], x2[, cmYrs, ], x3[, cmYrs, ], x4[, cmYrs, ])
   return(out)
 }
