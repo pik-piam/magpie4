@@ -23,6 +23,11 @@ reports MAgPIE harvested area for timber.
    Resources|Timber operations|Harvested area for timber|Forestry \tab Mha per yr \tab Area harvested from managed forests \cr
    Resources|Timber operations|Harvested area for timber|Primary forest \tab Mha per yr \tab Area harvested from primary forests \cr
    Resources|Timber operations|Harvested area for timber|Secondary forest \tab Mha per yr \tab Area harvested from secondary forests \cr
+   Resources|Timber operations|Selectively logged area \tab Mha per yr \tab Secondary forest selectively logged \cr
+   Resources|Timber operations|Thinned area \tab Mha \tab Forest area thinned in the time step (not annualized) \cr
+   Resources|Timber operations|Thinned area|+|Secondary forest \tab Mha \tab Secondary forest thinned \cr
+   Resources|Timber operations|Thinned area|+|Other planted forest \tab Mha \tab Other planted forest thinned \cr
+   Resources|Timber operations|Thinned area|+|Plantations \tab Mha \tab Timber plantations thinned \cr
 }
 }
 

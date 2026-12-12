@@ -49,6 +49,8 @@ ForestYield <- function(gdx, file = NULL, level = "cell") {
     ov73_hvarea <- harvested_area_timber(gdx, level = level, annualized = TRUE)
     yield <- ov73_prod / ov73_hvarea
     yield[is.na(yield) | is.infinite(yield)] <- 0
+    # numerically empty harvested areas (thinning or logging wood without clear-cut) give no yield
+    yield[ov73_hvarea < 1e-6] <- 0
 
     a <- yield
 

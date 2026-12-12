@@ -22,26 +22,16 @@ during conversion of industrial roundwood to finished products. They are NOT cur
 tracked as a variable in MAgPIE's GAMS code and represent additional biomass supply
 for REMIND's bioenergy sector.
 
-Note: Logging residues (branches, tops) tracked in \code{v73_prod_residues} are NOT included
-here because they already feed into MAgPIE's woodfuel supply equation (\code{q73_prod_woodfuel})
-and would be double-counted if reported separately for REMIND.
+Logging residues are part of the model's wood fuel supply and are not reported here.
 }
 \details{
-\subsection{Full mass balance of timber harvest}{
-
-When 1 hectare of forest is harvested, the total biomass removed is:
-\itemize{
-\item \strong{Stem biomass} = \code{im_growing_stock} (tDM/ha)
-\item \strong{Logging residues} (branches, tops) = 15\% of stem, tracked in \code{v73_prod_residues}
-\item \strong{Total removed} = stem x 1.15
-}
+\subsection{Wood flows of timber harvest}{
 
 The model splits stem production between industrial roundwood (\code{vm_prod("wood")})
 and woodfuel (\code{vm_prod("woodfuel")}). Only the industrial roundwood fraction enters
 processing facilities and generates processing residues. Woodfuel is burned directly.
-Logging residues already feed into MAgPIE's woodfuel supply (NOT reported here).
 
-\if{html}{\out{<div class="sourceCode">}}\preformatted{1 hectare harvested -> total biomass = stem x 1.15
+\if{html}{\out{<div class="sourceCode">}}\preformatted{1 hectare harvested
 |
 +-- Stem (100\% = vm_prod, split between "wood" and "woodfuel" by the model)
 |   If allocated to industrial roundwood (vm_prod("wood")) -> processing facilities:
@@ -57,9 +47,6 @@ Logging residues already feed into MAgPIE's woodfuel supply (NOT reported here).
 |   |
 |   +-- Other industrial roundwood (~8\% of IR):
 |       +-- Assumed similar to sawnwood (43\% residue rate)
-|
-+-- Logging residues (15\% of stem = branches, tops)
-    -> Already in MAgPIE woodfuel via v73_prod_residues (NOT reported here)
 }\if{html}{\out{</div>}}
 }
 
@@ -107,7 +94,7 @@ processing residues.
 
 \subsection{What this function does NOT include}{
 \itemize{
-\item \strong{Logging residues} (branches, tops): already in MAgPIE woodfuel (\code{v73_prod_residues})
+\item \strong{Logging residues}: part of the model's wood fuel supply
 \item \strong{Post-consumer waste wood} (demolition, furniture): excluded for consistency with
 \code{carbonLTS}, which tracks CO2 from HWP decay using IPCC first-order decay (half-lives:
 sawnwood 30yr, construction 60yr, pulpwood 2yr). Adding end-of-life energy recovery

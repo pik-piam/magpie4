@@ -6,25 +6,17 @@
 #' tracked as a variable in MAgPIE's GAMS code and represent additional biomass supply
 #' for REMIND's bioenergy sector.
 #'
-#' Note: Logging residues (branches, tops) tracked in `v73_prod_residues` are NOT included
-#' here because they already feed into MAgPIE's woodfuel supply equation (`q73_prod_woodfuel`)
-#' and would be double-counted if reported separately for REMIND.
+#' Logging residues are part of the model's wood fuel supply and are not reported here.
 #'
 #' @details
-#' ## Full mass balance of timber harvest
-#'
-#' When 1 hectare of forest is harvested, the total biomass removed is:
-#' - **Stem biomass** = `im_growing_stock` (tDM/ha)
-#' - **Logging residues** (branches, tops) = 15% of stem, tracked in `v73_prod_residues`
-#' - **Total removed** = stem x 1.15
+#' ## Wood flows of timber harvest
 #'
 #' The model splits stem production between industrial roundwood (`vm_prod("wood")`)
 #' and woodfuel (`vm_prod("woodfuel")`). Only the industrial roundwood fraction enters
 #' processing facilities and generates processing residues. Woodfuel is burned directly.
-#' Logging residues already feed into MAgPIE's woodfuel supply (NOT reported here).
 #'
 #' ```
-#' 1 hectare harvested -> total biomass = stem x 1.15
+#' 1 hectare harvested
 #' |
 #' +-- Stem (100% = vm_prod, split between "wood" and "woodfuel" by the model)
 #' |   If allocated to industrial roundwood (vm_prod("wood")) -> processing facilities:
@@ -40,9 +32,6 @@
 #' |   |
 #' |   +-- Other industrial roundwood (~8% of IR):
 #' |       +-- Assumed similar to sawnwood (43% residue rate)
-#' |
-#' +-- Logging residues (15% of stem = branches, tops)
-#'     -> Already in MAgPIE woodfuel via v73_prod_residues (NOT reported here)
 #' ```
 #'
 #' ## Processing residue rate
@@ -85,7 +74,7 @@
 #'
 #' ## What this function does NOT include
 #'
-#' - **Logging residues** (branches, tops): already in MAgPIE woodfuel (`v73_prod_residues`)
+#' - **Logging residues**: part of the model's wood fuel supply
 #' - **Post-consumer waste wood** (demolition, furniture): excluded for consistency with
 #'   `carbonLTS`, which tracks CO2 from HWP decay using IPCC first-order decay (half-lives:
 #'   sawnwood 30yr, construction 60yr, pulpwood 2yr). Adding end-of-life energy recovery
@@ -149,6 +138,7 @@ reportProcessingResiduesForestry <- function(gdx, level = "regglo") {
   if (!is.null(constrWood) && any(constrWood > 0)) {
     # p73_demand_constr_wood includes factor 2 from preprocessing.
     # 50% of this demand is processing waste at the sawmill.
+    constrWood <- constrWood[, getYears(woodSupply), ]
     constrResidues <- constrWood * 0.5 * ge
   } else {
     constrResidues <- woodSupply * 0
