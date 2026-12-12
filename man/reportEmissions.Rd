@@ -71,6 +71,8 @@ S_LAND, NOT this managed-land quantity, so do not benchmark net Land against it.
    Emissions|CO2|Land|Land-use Change|Peatland|+|Positive \tab Mt CO2/yr \tab CO2 emissions from drained peatlands \cr
    Emissions|CO2|Land|Land-use Change|Peatland|+|Negative \tab Mt CO2/yr \tab CO2 removals from rewetted peatlands \cr
    Emissions|CO2|Land|Land-use Change|Excl Peatland \tab Mt CO2/yr \tab Net CO2 flux from land-use change excluding peat (non-additive memo; like-for-like with ex-peat bookkeeping sources) \cr
+   Emissions|CO2|Land|Land-use Change|Permanent land conversion \tab Mt CO2/yr \tab Memo, as GCB permanent clearing \cr
+   Emissions|CO2|Land|Land-use Change|Harvest, regrowth and shifting cultivation \tab Mt CO2/yr \tab Rest of Excl Peatland \cr
    Emissions|CO2|Land|Land-use Change|+|Soil \tab Mt CO2/yr \tab Net CO2 flux from soil organic matter changes \cr
    Emissions|CO2|Land|Land-use Change|Soil|++|Emissions \tab Mt CO2/yr \tab CO2 emissions from soil carbon loss \cr
    Emissions|CO2|Land|Land-use Change|Soil|++|Withdrawals \tab Mt CO2/yr \tab CO2 removals from soil carbon accumulation \cr
@@ -97,6 +99,11 @@ S_LAND, NOT this managed-land quantity, so do not benchmark net Land against it.
    Emissions|CO2|Land|++|Above Ground Carbon \tab Mt CO2/yr \tab CO2 flux from above ground carbon pools \cr
    Emissions|CO2|Land|++|Below Ground Carbon \tab Mt CO2/yr \tab CO2 flux from below ground carbon pools \cr
 }
+
+
+The two memo lines after Excl Peatland are yearly only. Permanent land conversion: deforestation, other land
+conversion, soil land conversion and legacy clearing. Harvest, regrowth and shifting cultivation: wood harvest,
+regrowth, forest degradation, soil management, wood products and residual.
 }
 
 \section{CO2 land carbon sink (yearly)}{

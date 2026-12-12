@@ -197,7 +197,7 @@ carbonstock <- function(gdx, file = NULL, level = "cell", sum_cpool = TRUE, #nol
       # calculate detailed forestry land module carbon stock: aff, ndc, plant
       ov32_land <- readGDX(gdx, "ov32_land", select = list(type = "level"))
       if (!is.null(ov32_land)) {
-        p32_carbon_density_ac <- readGDX(gdx, "p32_carbon_density_ac", react = "silent")
+        p32_carbon_density_ac <- forestryCarbonDensity(gdx)
         if (is.null(p32_carbon_density_ac)) p32_carbon_density_ac <- readGDX(gdx, "pm_carbon_density_ac")
         ov32_carbon_stock <- ov32_land * p32_carbon_density_ac
         ov32_carbon_stock <- dimSums(ov32_carbon_stock, dim = "ac")

@@ -64,6 +64,8 @@
 #' Emissions\|CO2\|Land\|Land-use Change\|Peatland\|+\|Positive | Mt CO2/yr | CO2 emissions from drained peatlands
 #' Emissions\|CO2\|Land\|Land-use Change\|Peatland\|+\|Negative | Mt CO2/yr | CO2 removals from rewetted peatlands
 #' Emissions\|CO2\|Land\|Land-use Change\|Excl Peatland | Mt CO2/yr | Net CO2 flux from land-use change excluding peat (non-additive memo; like-for-like with ex-peat bookkeeping sources)
+#' Emissions\|CO2\|Land\|Land-use Change\|Permanent land conversion | Mt CO2/yr | Memo, as GCB permanent clearing
+#' Emissions\|CO2\|Land\|Land-use Change\|Harvest, regrowth and shifting cultivation | Mt CO2/yr | Rest of Excl Peatland
 #' Emissions\|CO2\|Land\|Land-use Change\|+\|Soil | Mt CO2/yr | Net CO2 flux from soil organic matter changes
 #' Emissions\|CO2\|Land\|Land-use Change\|Soil\|++\|Emissions | Mt CO2/yr | CO2 emissions from soil carbon loss
 #' Emissions\|CO2\|Land\|Land-use Change\|Soil\|++\|Withdrawals | Mt CO2/yr | CO2 removals from soil carbon accumulation
@@ -89,6 +91,10 @@
 #' Emissions\|CO2\|Land\|Land-use Change\|Residual\|+\|Negative | Mt CO2/yr | Negative residual CO2 flux
 #' Emissions\|CO2\|Land\|++\|Above Ground Carbon | Mt CO2/yr | CO2 flux from above ground carbon pools
 #' Emissions\|CO2\|Land\|++\|Below Ground Carbon | Mt CO2/yr | CO2 flux from below ground carbon pools
+#'
+#' The two memo lines after Excl Peatland are yearly only. Permanent land conversion: deforestation, other land
+#' conversion, soil land conversion and legacy clearing. Harvest, regrowth and shifting cultivation: wood harvest,
+#' regrowth, forest degradation, soil management, wood products and residual.
 #'
 #' @section CO2 land carbon sink (yearly):
 #' Name | Unit | Meta
@@ -707,6 +713,14 @@ reportEmissions <- function(gdx, level = "regglo", storageWood = TRUE, legacyEmi
     setNames(legacyStorage, "Emissions|CO2|Land|Land-use Change|Legacy clearing|+|Storage (Mt CO2/yr)"),
     setNames(legacyRelease, "Emissions|CO2|Land|Land-use Change|Legacy clearing|+|Release (Mt CO2/yr)")
   ))
+  # Split comparable with the bookkeeping models (GCB): permanent land conversion, and the rest of net without peat,
+  # where GCB and MAgPIE book gross harvest, regrowth and shifting cultivation differently
+  luc <- "Emissions|CO2|Land|Land-use Change|"
+  pick <- function(children) dimSums(emissionsReport[, , paste0(luc, children, " (Mt CO2/yr)")], dim = 3)
+  permanent <- pick(c("+|Deforestation", "+|Other land conversion", "Soil|+|Land Conversion", "+|Legacy clearing"))
+  emissionsReport <- mbind(emissionsReport,
+    setNames(permanent, paste0(luc, "Permanent land conversion (Mt CO2/yr)")),
+    setNames(pick("Excl Peatland") - permanent, paste0(luc, "Harvest, regrowth and shifting cultivation (Mt CO2/yr)")))
   # Land-use Change EXCLUDING the legacy reframe (non-additive memo, no "+"): the raw instantaneous
   # accounting (= total minus the Legacy clearing child). Only meaningful when the reframe is on, so gated;
   # under legacyEmis = FALSE it would just equal +|Land-use Change.

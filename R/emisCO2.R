@@ -46,6 +46,20 @@ emisCO2 <- function(gdx, file = NULL, level = "cell", unit = "gas",
     }
 
     ###
+    # calculate difference in carbon density between time steps
+    # e.g. carbon density 1995 - carbon density 2000, ...
+    .tDiff <- function(density) {
+
+        diff <- density
+        diff[, , ] <- 0
+        for (t in 2:nyears(density)) {
+            diff[, t, ] <- setYears(density[, t - 1, ], getYears(density[, t, ])) - density[, t, ]
+        }
+
+        return(diff)
+    }
+
+    ###
     # p29_treecover contains the area before optimization, so expansion and reduction can be calculated from it.
     .changeAC <- function(beforeOpt, afterOpt, mode = "net") {
 
@@ -154,8 +168,9 @@ emisCO2 <- function(gdx, file = NULL, level = "cell", unit = "gas",
 
         # --- age class carbon densities, excl forestry
 
-        secdforest <- readGDX(gdx, "pm_carbon_density_secdforest_ac", "pm_carbon_density_ac",
-                              format = "first_found")[, years, ]
+        # the model books secondary forest at the effective curve where one exists
+        secdforest <- readGDX(gdx, "pm_carbon_density_secdforest_eff", "pm_carbon_density_secdforest_ac",
+                              "pm_carbon_density_ac", format = "first_found")[, years, ]
         secdforest <- add_dimension(secdforest, dim = 3.1, add = "land", nm = "secdforest")
 
         other <- readGDX(gdx, "ov_land_other", select = list(type = "level"), react = "silent")
@@ -179,7 +194,7 @@ emisCO2 <- function(gdx, file = NULL, level = "cell", unit = "gas",
         }
 
         # --- forestry
-        forestry <- readGDX(gdx, "p32_carbon_density_ac", react = "silent")
+        forestry <- forestryCarbonDensity(gdx)
         forestry <- forestry[, years, ]
         getSets(forestry)["d3.1"] <- "land"
         getNames(forestry, dim = 1) <- paste("forestry", getNames(forestry, dim = 1), sep = "_")
@@ -268,20 +283,6 @@ emisCO2 <- function(gdx, file = NULL, level = "cell", unit = "gas",
     ###
     # net emissions (total, cc, area, interaction)
     calculateMainEmissions <- function(areas, densities) {
-        ###
-        # calculate difference in carbon density between time steps
-        # e.g. carbon density 1995 - carbon density 2000, ...
-        .tDiff <- function(density) {
-
-            diff <- density
-            diff[, , ] <- 0
-            for (t in 2:nyears(density)) {
-                diff[, t, ] <- setYears(density[, t - 1, ], getYears(density[, t, ])) - density[, t, ]
-            }
-
-            return(diff)
-        }
-
         # --- Total stocks (should be almost equal to magpie4::carbonstock)
         totalStock <- Map(function(area, density) {
             t <- area * density
@@ -828,6 +829,39 @@ emisCO2 <- function(gdx, file = NULL, level = "cell", unit = "gas",
     }
 
     ###
+    # Stocking degree of secondary forest (gdx files with thinning): vegetation carbon beyond the curve density.
+    # Losses are booked at the start-of-step state; the rest is regrowth (MtC per step).
+    # The forestry pools carry their stocking degree inside the density (forestryCarbonDensity), at the end of the step.
+    calculateStockingCarbon <- function(areas, densities) {
+        stockingPost <- readGDX(gdx, "x35_stocking_post", react = "silent")
+        stockingStart <- readGDX(gdx, "p35_stocking", react = "silent")
+        if (is.null(stockingPost) || is.null(stockingStart)) {
+            return(NULL)
+        }
+        yrs <- getYears(areas$secdforest)
+        curve <- collapseNames(densities$secdforest[, , "vegc"])[, yrs, ]
+        extraPost <- curve * (stockingPost[, yrs, getItems(curve, dim = 3)] - 1)
+        extraStart <- curve * (stockingStart[, yrs, getItems(curve, dim = 3)] - 1)
+        reduction <- readGDX(gdx, "ov35_secdforest_reduction", select = list(type = "level"))[, yrs, ]
+        harvest <- readGDX(gdx, "ov35_hvarea_secdforest", select = list(type = "level"))[, yrs, ]
+        disturbance <- readGDX(gdx, "p35_disturbance_loss_secdf")[, yrs, ]
+        stock <- dimSums(collapseNames(areas$secdforest) * extraPost, dim = 3)
+        net <- .tDiff(stock)
+        harvestLoss <- dimSums(harvest * extraStart, dim = 3)
+        # carbon lost by selective logging lowers the stocking degree; book it as harvest
+        logged <- readGDX(gdx, "ov35_log_secdforest", select = list(type = "level"), react = "silent")
+        logLoss <- readGDX(gdx, "p35_log_closs", react = "silent")
+        if (!is.null(logged) && !is.null(logLoss)) {
+            harvestLoss <- harvestLoss + dimSums(logged[, yrs, ] * collapseNames(logLoss[, yrs, "vegc"]), dim = 3)
+        }
+        deforLoss <- dimSums((reduction - harvest) * extraStart, dim = 3)
+        degradLoss <- dimSums(disturbance * extraStart, dim = 3)
+        harvestLoss[, 1, ] <- deforLoss[, 1, ] <- degradLoss[, 1, ] <- 0
+        return(list(stock = stock, net = net, harvest = harvestLoss, defor = deforLoss, degrad = degradLoss,
+                    regrowth = net - harvestLoss - deforLoss - degradLoss))
+    }
+
+    ###
     # CALCULATIONS ----------------------------------------------------------------------------------------------------
 
     # --- prepare input objects
@@ -871,6 +905,14 @@ emisCO2 <- function(gdx, file = NULL, level = "cell", unit = "gas",
         emisDegrad[, , "secdforest.vegc"] <- emisDegrad[, , "secdforest.vegc"] + structObjVeg
     }
 
+    stocking <- calculateStockingCarbon(areas, densities)
+    if (!is.null(stocking)) {
+        emisHarvest[, , "secdforest.vegc"]       <- emisHarvest[, , "secdforest.vegc"] + stocking$harvest
+        emisDeforestation[, , "secdforest.vegc"] <- emisDeforestation[, , "secdforest.vegc"] + stocking$defor
+        emisDegrad[, , "secdforest.vegc"]        <- emisDegrad[, , "secdforest.vegc"] + stocking$degrad
+        emisRegrowth[, , "secdforest.vegc"]      <- emisRegrowth[, , "secdforest.vegc"] + stocking$regrowth
+    }
+
     subcomponents <- emisRegrowth + emisDeforestation + emisDegrad + emisOtherLand + emisHarvest
 
     # --- net emissions
@@ -880,9 +922,39 @@ emisCO2 <- function(gdx, file = NULL, level = "cell", unit = "gas",
     emisCC          <- mainEmissions$emisCC
     emisArea        <- mainEmissions$emisArea
     emisInteract    <- mainEmissions$emisInteract
+    if (!is.null(stocking)) {
+        totalStockCheck[, , "secdforest.vegc"] <- totalStockCheck[, , "secdforest.vegc"] + stocking$stock
+        emisNet[, , "secdforest.vegc"]         <- emisNet[, , "secdforest.vegc"] + stocking$net
+        emisArea[, , "secdforest.vegc"]        <- emisArea[, , "secdforest.vegc"] + stocking$net
+    }
 
     # As without cc there could be no interaction emissions, we assign these to emisCC
     emisCC <- emisCC + emisInteract
+
+    # stocking degree and pool scaling of the planted pools are management: moved from cc to lu (regrowth)
+    stockingPlanted <- readGDX(gdx, "p32_stocking", react = "silent")
+    if (!is.null(stockingPlanted)) {
+        yrs <- getYears(areas$forestry)
+        pools <- getItems(stockingPlanted, dim = 3.1)
+        stockedTypes <- paste0("forestry_", pools)
+        curve <- collapseDim(readGDX(gdx, "p32_carbon_density_ac")[, yrs, pools][, , "vegc"], dim = 3.3)
+        curve <- curve / stockingPlanted[, yrs, getItems(curve, dim = 3)]
+        curve[!is.finite(curve)] <- 0
+        getItems(curve, dim = 3.1) <- stockedTypes
+        getSets(curve)["d3.1"] <- "land"
+        stocked <- collapseDim(densities$forestry[, yrs, stockedTypes][, , "vegc"], dim = 3.3)
+        area <- areas$forestry[, yrs, stockedTypes]
+        ccOf <- function(density) {
+            dimSums(area * .tDiff(density) + .tDiff(area) * .tDiff(density), dim = "ac")
+        }
+        ccStocking <- ccOf(stocked) - ccOf(curve[, , getItems(stocked, dim = 3)])
+        ccStocking <- add_dimension(ccStocking, dim = 3.2, add = "c_pools", nm = "vegc")
+        stockedNames <- getItems(ccStocking, dim = 3)
+        emisCC[, , stockedNames]        <- emisCC[, , stockedNames] - ccStocking
+        emisArea[, , stockedNames]      <- emisArea[, , stockedNames] + ccStocking
+        emisRegrowth[, , stockedNames]  <- emisRegrowth[, , stockedNames] + ccStocking
+        subcomponents[, , stockedNames] <- subcomponents[, , stockedNames] + ccStocking
+    }
 
     # --- include SOM into subcomponents
     dynSom <- !is.null(readGDX(gdx, "ov59_som_pool", react = "silent"))
