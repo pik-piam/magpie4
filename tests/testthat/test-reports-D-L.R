@@ -290,6 +290,20 @@ test_that("reportFoodExpenditure works", {
 })
 
 
+test_that("reportEmissions permanent land conversion and the rest add up to the net without peat", {
+  run_only_if_full_tests_requested()
+  x <- expectValidReport(expectReportSucceeds(reportEmissions))
+  .sum <- function(vars) {
+    dimSums(x[, , paste0("Emissions|CO2|Land|Land-use Change|", vars, " (Mt CO2/yr)")], dim = 3)
+  }
+  permanent <- .sum("Permanent land conversion")
+  expect_lt(max(abs(permanent + .sum("Harvest, regrowth and shifting cultivation") - .sum("Excl Peatland")),
+                na.rm = TRUE), 1e-6)
+  expect_lt(max(abs(permanent - .sum(c("+|Deforestation", "+|Other land conversion", "Soil|+|Land Conversion",
+                                       "+|Legacy clearing"))), na.rm = TRUE), 1e-6)
+})
+
+
 test_that("reportForestYield works", {
   run_only_if_full_tests_requested()
   expectValidReport(expectReportSucceeds(reportForestYield))
@@ -303,9 +317,36 @@ test_that("reportGrowingStock works", {
 })
 
 
+test_that("reportGrowingStock forest totals add up", {
+  run_only_if_full_tests_requested()
+  x <- expectValidReport(expectReportSucceeds(reportGrowingStock, indicator = "absolute"))
+  prefix <- "Resources|Growing Stock|absolute|"
+  .stock <- function(vars) {
+    dimSums(x[, , paste0(prefix, vars, " (Mm3)")], dim = 3)
+  }
+  pools <- intersect(paste0(prefix, "+|", c("Secondary Forest", "Primary Forest", "Plantations", "CO2-price AR",
+                                            "NPI_NDC AR", "Other Planted Forest"), " (Mm3)"), getNames(x))
+  expect_lt(max(abs(.stock("+|Forest") - dimSums(x[, , pools], dim = 3))), 1e-6)
+  expect_lt(max(abs(.stock("+|Natural Forest") - .stock(c("+|Secondary Forest", "+|Primary Forest")))), 1e-6)
+  expect_lt(max(abs(.stock("Forest excl CO2-price AR") - (.stock("+|Forest") - .stock("+|CO2-price AR")))), 1e-6)
+  expect_lt(max(abs(.stock("Forest excl Plantations") -
+                      (.stock("Forest excl CO2-price AR") - .stock("+|Plantations")))), 1e-6)
+})
+
+
 test_that("reportharvested_area_timber works", {
   run_only_if_full_tests_requested()
   expectValidReport(expectReportSucceeds(reportharvested_area_timber))
+})
+
+
+test_that("reportharvested_area_timber thinned area equals its pools", {
+  run_only_if_full_tests_requested()
+  x <- expectValidReport(expectReportSucceeds(reportharvested_area_timber))
+  parent <- "Resources|Timber operations|Thinned area (Mha)"
+  skip_if_not(parent %in% getNames(x), "gdx file without thinning")
+  children <- grep("Resources|Timber operations|Thinned area|+|", getNames(x), fixed = TRUE, value = TRUE)
+  expect_lt(max(abs(x[, , parent] - dimSums(x[, , children], dim = 3))), 1e-6)
 })
 
 
