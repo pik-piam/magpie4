@@ -56,14 +56,7 @@ harvested_area_timber <- function(gdx,
 
     if (annualized) {
       # convert from Mha to Mha yr-1
-      periods <- timePeriods(gdx)
-      if (dim(periods)[2] >= 2) {
-        # cannot calculate length of first time step, assume it is equal to the second
-        periods[, 1, ] <- as.vector(periods[1, 2, 1])
-      } else {
-        periods[, 1, ] <- 5
-      }
-      x <- x / periods
+      x <- x / forestryTimePeriods(gdx)
     }
 
     if (level != "cell") {

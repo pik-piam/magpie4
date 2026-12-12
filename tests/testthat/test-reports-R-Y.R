@@ -77,6 +77,25 @@ test_that("reportTimber works", {
 })
 
 
+test_that("reportTimber sources, thinning and sawlog-grade potential add up", {
+  run_only_if_full_tests_requested()
+  x <- expectValidReport(expectReportSucceeds(reportTimber))
+  roundwood <- "Timber|Volumetric|Production|Roundwood|"
+  sources <- grep(paste0(roundwood, "++|"), getNames(x), fixed = TRUE, value = TRUE)
+  expect_gte(length(sources), 4)
+  # the sources add up to production while the model's slack variable for timber is zero
+  expect_lt(max(abs(x[, , "Timber|Volumetric|Production|+|Roundwood (Mm3/yr)"] - dimSums(x[, , sources], dim = 3))),
+            1e-3)
+  for (group in c("Thinning", "Sawlog-grade potential")) {
+    parent <- paste0(roundwood, group, " (Mm3/yr)")
+    if (parent %in% getNames(x)) {
+      children <- grep(paste0(roundwood, group, "|+|"), getNames(x), fixed = TRUE, value = TRUE)
+      expect_lt(max(abs(x[, , parent] - dimSums(x[, , children], dim = 3))), 1e-6)
+    }
+  }
+})
+
+
 test_that("reportTotalHoursWorked works", {
   run_only_if_full_tests_requested()
   expectValidReport(expectReportSucceeds(reportTotalHoursWorked))

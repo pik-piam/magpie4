@@ -16,13 +16,16 @@ GrowingStock(gdx, file = NULL, level = "regglo", indicator = "relative")
 \item{indicator}{If the reported numbers are relative (mio m3/ha) or absolute (mio. m3). Default is relative.}
 }
 \value{
-Growing stock in m3 per ha
+Growing stock in m3 per ha (relative) or mio. m3 (absolute)
 }
 \description{
 reads woody growing stock out of a MAgPIE gdx file
 }
 \details{
 Growing stock for producing woody materials consist of growing stock from plantations (forestry), secondary and primary forest as well as other land (natveg)
+
+Items: forest, forest_excl_aff, forest_excl_plantations, natfor, plantations, aff, ndc, secdforest, primforest,
+other and, in gdx files with the pool, other_planted; a stocking degree in the gdx scales the thinned pools.
 }
 \examples{
 
