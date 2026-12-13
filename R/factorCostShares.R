@@ -26,12 +26,15 @@ factorCostShares <- function(gdx, type = "optimization", products = "kcr", level
 
     if (products == "kcr") {
 
-      if (is.null(readGDX(gdx, c("ov38_capital_need", "p38_capital_need"), react = "silent"))) { # per_ton impl.
+      if (is.null(readGDX(gdx, c("o38_capital_need", "ov38_capital_need", "p38_capital_need"),
+                          react = "silent"))) { # per_ton impl.
         laborReq <- readGDX(gdx, "ov_cost_prod_crop", select = list(type = "level"))[, , "labor"]
         capitalReq <- readGDX(gdx, "ov_cost_prod_crop", select = list(type = "level"))[, , "capital"]
       } else {
         laborReq <- readGDX(gdx, "ov_cost_prod_crop", select = list(type = "level"))[, , "labor"]
-        if (!is.null(readGDX(gdx, "ov38_laborhours_need", react = "silent"))) { # sticky_labor implementation
+        if (!is.null(readGDX(gdx, "o38_capital_need", react = "silent"))) { # sticky_labor implementation
+          capitalNeed <- dimSums(readGDX(gdx, "o38_capital_need"), dim = 3.2)
+        } else if (!is.null(readGDX(gdx, "ov38_laborhours_need", react = "silent"))) { # sticky_labor, older runs
           capitalNeed <- dimSums(readGDX(gdx, "ov38_capital_need", select = list(type = "level")), dim = 3.2)
         } else if (!is.null(readGDX(gdx, "p38_capital_need", react = "silent"))) { # sticky implementation
           capitalNeed <- dimSums(readGDX(gdx, "p38_capital_need"), dim = 3.2)

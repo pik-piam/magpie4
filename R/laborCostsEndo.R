@@ -26,8 +26,12 @@ laborCostsEndo <- function(gdx, products = "kcr", file = NULL, level = "grid") {
 
   if (!is.null(readGDX(gdx, "i38_fac_req", react = "silent"))) { # new factor requirements implementation
     if (products == "kcr") {
-      if (!is.null(readGDX(gdx, "ov38_laborhours_need", react = "silent"))) {  # sticky labor realization
-        laborHoursNeed <- readGDX(gdx, "ov38_laborhours_need", select = list(type = "level"))
+      if (!is.null(readGDX(gdx, c("o38_laborhours_need", "ov38_laborhours_need"),
+                           react = "silent"))) {  # sticky labor realization
+        laborHoursNeed <- readGDX(gdx, "o38_laborhours_need", react = "silent")
+        if (is.null(laborHoursNeed)) { # older runs
+          laborHoursNeed <- readGDX(gdx, "ov38_laborhours_need", select = list(type = "level"))
+        }
         hourlyCosts    <- readGDX(gdx, "pm_hourly_costs")
         hourlyCosts    <- gdxAggregate(gdx, hourlyCosts, to = "cell", absolute = FALSE)
 
@@ -92,7 +96,8 @@ laborCostsEndo <- function(gdx, products = "kcr", file = NULL, level = "grid") {
   }
 
   # get production and calculate labor costs as production * costs per output, with some special handling for iso level results in case of sticky labor 
-  if (!is.null(readGDX(gdx, "ov38_laborhours_need", react = "silent")) && level == "iso") { # for sticky labor costsPerOutput on cluster level
+  if (!is.null(readGDX(gdx, c("o38_laborhours_need", "ov38_laborhours_need"), react = "silent")) &&
+        level == "iso") { # for sticky labor costsPerOutput on cluster level
     prod <- production(gdx, level = "grid", products = products)
     costsPerOutput <- gdxAggregate(gdx, costsPerOutput, to = "grid", absolute = FALSE)
     laborCosts <- prod * costsPerOutput
