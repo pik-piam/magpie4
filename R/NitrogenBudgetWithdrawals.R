@@ -75,7 +75,6 @@ NitrogenBudgetWithdrawals <- function(gdx, kcr = "sum", net = TRUE, level = "reg
 
       out <- harvest + ag + bg + fixation_crops + seed
       out <- if (kcr == "sum") dimSums(out, dim = 3) else if (kcr == "kcr") setNames(out, getNames(out, dim = 1))
-      out[out < 0 & out > -1e-10] <- 0
 
     } else {
       if (kcr == "sum") {
@@ -97,6 +96,9 @@ NitrogenBudgetWithdrawals <- function(gdx, kcr = "sum", net = TRUE, level = "reg
         )
       }
     }
+
+    # solver tolerance (e.g. LP solutions)
+    out[out < 0 & out > -1e-6] <- 0
 
     # error checks
     if (any(out < 0)) {

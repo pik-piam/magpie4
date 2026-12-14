@@ -62,8 +62,14 @@ trade <- function(gdx, file = NULL, level = "reg", products = "k_trade",
     regBf    <- readGDX(gdx, "f21_trade_regional_balanceflow", react = "silent")
     regBf <- regBf[, , getNames(exportBf)]
     bfParts  <- Filter(Negate(is.null), list(exportBf, regBf))
-    if (length(bfParts) > 0) balanceflow <- Reduce("+", bfParts)
-    balanceflow <- dimSums(balanceflow, dim = 1)
+    if (length(bfParts) > 0) {
+      balanceflow <- dimSums(Reduce("+", bfParts), dim = 1)
+    }
+  }
+
+  # no balance flow, e.g. with exogenous trade (21_trade/exo)
+  if (is.null(balanceflow)) {
+    return(invisible(NULL))
   }
 
   # Only take the years and products that are in diff and balanceflow

@@ -33,8 +33,8 @@ productEmissions <- function(gdx, unit = "GWP100AR6", level = "reg", perTonne = 
   # ==============================================================================
   # CO2 EMISSIONS BY PRODUCT
   # ==============================================================================
-  # CO2 emissions from land-use change (deforestation + other-land conversion) and peatland
-  # are allocated to products based on cropland and pasture area shares.
+  # CO2 emissions from land-use change (deforestation + other-land conversion) are allocated
+  # to products based on cropland and pasture area shares; peatland CO2 by peatland category.
   # TODO: Include regrowth, wood storage
 
   # ---- All CO2 attributed at REGIONAL level (averaged across the regional crop mix,
@@ -55,14 +55,40 @@ productEmissions <- function(gdx, unit = "GWP100AR6", level = "reg", perTonne = 
   lucEmis   <- add_dimension(lucEmis, dim = 3.1, add = "type", nm = "lu")
   lucEmis   <- add_dimension(lucEmis, dim = 3.2, add = "pollutants", nm = "co2_c")
 
-  # Peatland CO2 (drained organic soils) is NOT part of emisCO2. Attributed across
-  # the region's crops AND pasture by agricultural-area share (ratioAgReg), because
-  # peat is drained for both cropland and managed pasture; a crop-only split would
-  # load all peat CO2 onto crops even in regions where pasture drives the drainage.
-  peatCO2 <- collapseNames(Emissions(gdx, level = "reg", type = "co2_c", unit = "element",
-                                     subcategories = TRUE)[, , "peatland"])
-  peatCO2byProduct <- peatCO2 * ratioAgReg
-  peatCO2byProduct <- add_dimension(peatCO2byProduct, dim = 3.1, add = "type", nm = "peatland")
+  # Peat: drained and unused crop/past to crops (crop area share) and pasture, rewetted by ag area share.
+  # Forestry, peat extraction, intact: no product.
+  peatEmis <- readGDX(gdx, "ov58_peatland_emis", select = list(type = "level"), react = "silent")
+  if (is.null(peatEmis) || !"land58" %in% getSets(peatEmis)) {
+    peatEmis <- new.magpie(getItems(cropAreaReg, dim = 1), getYears(cropAreaReg),
+                           paste(rep(c("crop", "past", "rewetted"), each = 4),
+                                 c("co2", "doc", "ch4", "n2o"), sep = "."),
+                           fill = 0, sets = c("region", "year", "land58", "emis58"))
+  } else {
+    unusedEmis <- setItems(peatEmis[, , "unused"], dim = "land58", "rewetted")
+    peatEmis <- peatEmis[, , c("crop", "past", "rewetted")]
+    peatUnused <- readGDX(gdx, "ov58_peatlandUnused", select = list(type = "level"), react = "silent")
+    peatEf <- readGDX(gdx, "p58_peatland_ef", react = "silent")
+    if (!is.null(peatUnused) && !is.null(peatEf)) {
+      peatUnused <- peatUnused[, getYears(peatEmis), c("crop", "past")]
+      getSets(peatUnused)["d3.1"] <- "land58"
+      peatEmis[, , c("crop", "past")] <- peatEmis[, , c("crop", "past")] + peatUnused * peatEf[, , c("crop", "past")]
+    } else {
+      # former use of unused peat not tracked (before ipcc2013): by ag area share, as rewetted
+      peatEmis[, , "rewetted"] <- peatEmis[, , "rewetted"] + unusedEmis
+    }
+    peatEmis <- gdxAggregate(gdx, peatEmis, to = "reg", absolute = TRUE)
+  }
+  cropShrReg <- cropAreaReg / dimSums(cropAreaReg, dim = 3)
+  cropShrReg[is.na(cropShrReg)] <- 0
+  peatByProduct <- function(emis) {
+    peat <- dimSums(peatEmis[, , emis], dim = "emis58")
+    drained <- mbind(collapseNames(peat[, , "crop"]) * cropShrReg,
+                     setNames(collapseNames(peat[, , "past"]), "pasture"))
+    rewetted <- collapseNames(peat[, , "rewetted"]) * ratioAgReg
+    add_dimension(drained + rewetted[, , getItems(drained, dim = 3)], dim = 3.1, add = "type", nm = "peatland")
+  }
+
+  peatCO2byProduct <- peatByProduct(c("co2", "doc"))
   peatCO2byProduct <- add_dimension(peatCO2byProduct, dim = 3.2, add = "pollutants", nm = "co2_c")
 
   # Combine CO2 emissions (all already regional): LUC conversion + peatland (no degradation)
@@ -129,15 +155,8 @@ productEmissions <- function(gdx, unit = "GWP100AR6", level = "reg", perTonne = 
 
   ch4ResBurn <- a[, , "resid_burn"] * resBurnShr
 
-  # --- Peatland CH4: allocate across the region's crops AND pasture by REGIONAL
-  #     agricultural-area share (ratioAgReg, defined in the CO2 section) rather than
-  #     by crop area in the specific peat cells, so regional drainage pressure is
-  #     spread across the whole regional crop + pasture mix (peat is drained for both) ---
-  # NB do NOT collapseNames() here: keep the "peatland" source name so this component has the
-  # same two dim-3 subdimensions (source.product) as its mbind siblings. Collapsing leaves one
-  # subdim, mbind then pads the mismatch with NA and the whole peat CH4 is dumped into a spurious
-  # product named "NA" (totals still conserve, but per-product allocation is wrong).
-  ch4Peat <- a[, , "peatland"] * ratioAgReg
+  # --- Peatland CH4: as peatland CO2 above ---
+  ch4Peat <- peatByProduct("ch4")
 
   # Combine all CH4 emissions by product
   ch4ByProduct <- mbind(ch4EntFerm, ch4Awms, ch4Rice, ch4ResBurn, ch4Peat)
@@ -186,11 +205,8 @@ productEmissions <- function(gdx, unit = "GWP100AR6", level = "reg", perTonne = 
   nAwmsConf <- awmsN2o * confNShr
 
 
-  # --- Peatland N2O: allocate across the region's crops and pasture by REGIONAL
-  #     agricultural-area share (ratioAgReg), consistent with peatland CO2/CH4 above ---
-  # NB do NOT collapseNames() here (see the peatland CH4 note above): preserve the two-subdim
-  # "peatland.<product>" structure so mbind aligns and peat N2O is not dumped into an "NA" product.
-  nPeat <- n2oEmis[, , "peatland"] * ratioAgReg
+  # --- Peatland N2O: as peatland CO2 above ---
+  nPeat <- peatByProduct("n2o")
 
 
   # Combine all N emissions by product (only non-NULL components)
@@ -200,8 +216,6 @@ productEmissions <- function(gdx, unit = "GWP100AR6", level = "reg", perTonne = 
   # ==============================================================================
   # COMBINE ALL GHG EMISSIONS BY PRODUCT
   # ==============================================================================
-  # TODO: Add peatland emissions (N2O and CH4) - currently not allocated by product
-  # 
   out <- mbind(cByProduct, nByProduct, ch4ByProduct)
   out <- dimSums(out, dim = 3.1)  # sum over emission subcategories
 
