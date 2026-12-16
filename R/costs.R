@@ -197,11 +197,13 @@ costs <- function(gdx, file = NULL, level = "reg", type = "annuity", sum = TRUE)
 
   if (type == "annuity") {
     # check to make sure annuity costs (optimization) from MAgPIE are the same as the ones included hear
-    if (any(abs(readGDX(gdx, "ov11_cost_reg", select = list(type = "level")) - dimSums(x, dim = 3)) > 1e-6)) {
+    total <- readGDX(gdx, "ov11_cost_reg", select = list(type = "level"))
+    res   <- readGDX(gdx, "oq11_cost_reg", select = list(type = "level"))
+    if (any(abs(total - dimSums(x, dim = 3) - res) > 1e-8)) {
       warning("Differences between total cost and cost categories detected.
-            A newly added cost item in the MAgPIE cost module might be missing
-            in the costs R function.")
-    }
+              A newly added cost item in the MAgPIE cost module might be missing
+              in the costs R function.")
+      }
   } else {
     try(costs(gdx, file = file, level = level, type = "annuity", sum = TRUE))
 
