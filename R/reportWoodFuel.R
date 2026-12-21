@@ -28,7 +28,7 @@ reportWoodFuel <- function(gdx, file = NULL) {
   attrWoodFuel       <- gdx2::readGDX(gdx, "fm_attributes")[, , "woodfuel"][, , "ge"] # PJ/Mt DM
   i2iso              <- gdx2::readGDX(gdx, "i_to_iso")
   imVolConv          <- gdx2::readGDX(gdx, "im_vol_conv") # tDM / m^3 = MtDM / Mm^3
-  # older gdx files carry a wood fuel stacking factor (0.65); newer ones use FAO solid m3 as reported
+  # older gdx files may carry a wood fuel stacking factor; newer ones use FAO solid m3 as reported
   stackingFactor     <- gdx2::readGDX(gdx, "s73_woodfuel_stacking_factor", react = "silent")
   stackingFactor     <- if (is.null(stackingFactor)) 1 else stackingFactor
 
