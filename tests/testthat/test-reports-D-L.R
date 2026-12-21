@@ -187,7 +187,7 @@ test_that("reportEmissions children add up to the common-definitions identity", 
 })
 
 
-test_that("soil sub-pools of forestry and other land add up to MAgPIE's soil pools", {
+test_that("soil sub-pools of forestry and other land add up to MAgPIE's soil pools and set the subtype fluxes", {
   run_only_if_full_tests_requested()
   gdx <- fullDataGdxPath("magpie-default")
   skip_if_not(file.exists(gdx), "gdx file not available")
@@ -201,12 +201,15 @@ test_that("soil sub-pools of forestry and other land add up to MAgPIE's soil poo
   pool    <- readGDX(gdx, "ov59_som_pool", select = list(type = "level"))
   density <- readGDX(gdx, "p59_carbon_density")
   transitions      <- readGDX(gdx, "ov_lu_transitions", select = list(type = "level"))
+  areas   <- list(forestry = forestryArea, other = otherArea)
+  tracked <- list()
   for (landType in c("forestry", "other")) {
     flux <- if (landType == "forestry") {
       .forestrySoilFlux(gdx, years, forestryArea)
     } else {
       .otherSoilFlux(gdx, years, otherArea)
     }
+    tracked[[landType]] <- flux
     # MAgPIE's own flux of the land type: carbon carried in minus the pool at the end of the step
     inflow <- transitions[, getYears(flux), grep(paste0("\\.", landType, "$"), getNames(transitions), value = TRUE)]
     getNames(inflow) <- sub(paste0("\\.", landType, "$"), "", getNames(inflow))
@@ -225,7 +228,47 @@ test_that("soil sub-pools of forestry and other land add up to MAgPIE's soil poo
     reported <- as.array(dimSums(co2[, steps, "lu_som_luc"][, , subtypes], dim = 3))[, , 1]
     total    <- sweep(as.array(collapseNames(soc[, steps, "luEmisFull"][, , landType])), 2, timestep, "/")
     expect_lt(max(abs(reported - total[, , 1])), 1e-6, label = landType)
+
+    # each subtype gets its tracked flux plus an area share of the rest of the land-type total
+    own      <- getNames(tracked[[landType]])
+    ownFlux  <- sweep(as.array(tracked[[landType]][, steps, own]), 2, timestep, "/")
+    area     <- areas[[landType]][, steps, own]
+    share    <- as.array(area / dimSums(area, dim = 3))
+    share[!is.finite(share)] <- 1 / length(own)
+    rest     <- reported - apply(ownFlux, c(1, 2), sum)
+    expected <- ownFlux + share * as.vector(rest)
+    bySubtype <- vapply(own, function(subtype) {
+      as.vector(dimSums(co2[, steps, "lu_som_luc"][, , subtype], dim = 3))
+    }, numeric(length(reported)))
+    expect_lt(max(abs(bySubtype - as.vector(expected))), 1e-6, label = paste(landType, "subtypes"))
   }
+})
+
+
+test_that("forestry soil sub-pools give newly afforested land the larger soil gain", {
+  # one cell: an old NPI/NDC stand at the soil target and new CO2-price AR land from cropland
+  years <- c(2020, 2025, 2030)
+  .cellData <- function(values, names) {
+    new.magpie("AAA.1", years, names, values, sets = c("j", "t", "data"))
+  }
+  gdxData <- list(
+    ov_landexpansion_forestry = .cellData(c(0, 10, 0, 0, 0, 0), c("aff", "ndc")),
+    ov_lu_transitions = .cellData(c(0, 10, 0, 10, 10, 20), c("crop.forestry", "forestry.forestry")),
+    ov59_som_pool = .cellData(c(1000, 1750, 1875), "forestry"),
+    f59_topsoilc_density = .cellData(100, NULL),
+    p59_carbon_density = .cellData(c(50, 50, 50, 100, 100, 87.5), c("crop", "forestry")),
+    i59_lossrate = .cellData(0.5, NULL)
+  )
+  local_mocked_bindings(readGDX = function(gdx, name, ...) gdxData[[name]], .package = "magpie4")
+  area <- .cellData(c(0, 10, 10, 10, 10, 10), c("forestry_aff", "forestry_ndc"))
+
+  flux <- .forestrySoilFlux("mock.gdx", years, area)
+
+  # by hand: gain = lossrate * (target * area - carried soil carbon); an area split gives -125 each in 2025
+  expect_equal(as.vector(flux[, 2025, "forestry_aff"]), -250)
+  expect_equal(as.vector(flux[, 2025, "forestry_ndc"]), 0)
+  expect_equal(as.vector(flux[, 2030, "forestry_aff"]), -125)
+  expect_equal(as.vector(flux[, 2030, "forestry_ndc"]), 0)
 })
 
 
