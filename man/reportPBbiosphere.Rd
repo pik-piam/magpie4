@@ -28,15 +28,15 @@ reports biosphere planetary boundary:
 Share of intact land relative to total land area (unitless)
 Share of intact land covered by areas within Global Safety Net (unitless)
 Share of cropland area that satisfies landscape target (unitless)
-Share of land area that satisfies landscape target (unitless)
+Share of human-managed land that satisfies landscape target (unitless)
 }
 \section{Biosphere planetary boundary variables}{
 \tabular{lll}{
    Name \tab Unit \tab Meta \cr
    Planetary Boundary|Biosphere|Share of intact land relative to total land area \tab unitless \tab Fraction of intact land (primary forest, mature secondary forest, other natural land) \cr
    Planetary Boundary|Biosphere|Share of intact land covered by areas within Global Safety Net \tab unitless \tab Share of intact land in priority conservation areas \cr
-   Planetary Boundary|Biosphere|Share of cropland area that satisfies landscape target \tab unitless \tab Share of land where cropland does not exceed 80\% of available cropland \cr
-   Planetary Boundary|Biosphere|Share of land area that satisfies landscape target \tab unitless \tab Share of land where human-managed land (cropland, pasture, urban, managed planted forest) does not exceed 80\% of total land area \cr
+   Planetary Boundary|Biosphere|Share of cropland area that satisfies landscape target \tab unitless \tab Share of cropland in grid cells where cropland does not exceed 80\% of available cropland \cr
+   Planetary Boundary|Biosphere|Share of human-managed land that satisfies landscape target \tab unitless \tab Share of human-managed land (cropland, pasture, urban) in grid cells where it does not exceed 80\% of total land area \cr
 }
 }
 
